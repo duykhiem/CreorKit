@@ -177,7 +177,7 @@ Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; Hy
 
 ## 10. Điều rút ra khi thử (đã sửa vào prompt)
 
-1. Bản nháp đầu dài 101 s và cảnh nhìn vào bên trong ở giây 14, vì có 4 câu trước nó. Đã thêm **ngân sách tiếng cho từng nhịp** vào bảng nhịp (trước bổ đôi tối đa khoảng 30 tiếng).
+1. Bản nháp đầu dài 101 s và cảnh nhìn vào bên trong ở giây 14, vì có 4 câu trước nó. Đã thêm **ngân sách tiếng cho từng nhịp** vào bảng nhịp (trước cảnh nhìn vào bên trong tối đa khoảng 30 tiếng).
 2. Câu 1 dài 13 tiếng đọc xong ở 3,3 s: luật "14 tiếng, trước giây 3" tự mâu thuẫn ở tốc độ 4,5 tiếng/s. Đã đổi thành **tối đa 11 tiếng**.
 3. Đoạn "cơ chế 2 → Vì vậy" bản đầu có khoảng 20 s không móc lại. Cách sửa hay nhất là **cú lật "đáp án sai hợp lý"** (L16 "Khoan đã… thì phải giữ nguyên chứ?") mở lại câu đố treo trước khi giải. Đã thêm vào thực đơn.
 4. Mẹo bảo quản (4 °C, vi khuẩn) đặt cuối làm video kéo dài sau khi đã có đáp án. Chuyển lên giữa làm "đoán con số" thì vừa là móc lại vừa giữ phần kết gọn. Đã thêm luật: sau câu trả lời lõi chỉ còn tối đa 2 câu.

@@ -177,7 +177,7 @@ Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng m�
 
 ## 10. Điều rút ra khi thử (đã sửa vào prompt)
 
-1. Móc câu kiểu "hậu quả thật" cần thêm một câu đặt cược nối về nhà người xem, nên 3 câu trước cảnh nhìn vào bên trong đã chạm giới hạn giây 10. Ngân sách tiếng trước bổ đôi (khoảng 30) là đúng chỗ phải giữ.
+1. Móc câu kiểu "hậu quả thật" cần thêm một câu đặt cược nối về nhà người xem, nên 3 câu trước cảnh nhìn vào bên trong đã chạm giới hạn giây 10. Ngân sách tiếng trước cảnh nhìn vào bên trong (khoảng 30) là đúng chỗ phải giữ.
 2. Bản đầu có lựa chọn sai "C. ỐNG BỊ NỨT". Lựa chọn này không chắc sai (nước sôi có thể hại một số loại ống nhựa), nên người xem chọn C cũng không hẳn sai. Đã thêm luật: **mọi lựa chọn sai phải sai theo chính nguồn**, không dùng lựa chọn "nửa đúng".
 3. Tiêu đề bản đầu "…bắt đầu từ bồn rửa?" khẳng định nhiều hơn nguồn (khối mỡ có cả khăn ướt từ bồn cầu). Đã đổi thành câu hỏi mà video trả lời đúng ("từ đâu ra?"). Luật 2.1.7 đủ để bắt lỗi này, nhưng đã thêm ví dụ vào phần tiêu đề.
 4. Đoạn "Vì vậy → mẹo" bản đầu dài 18,7 s không móc lại. Câu đùa **gọi lại** ("mỡ đã thích bám thì cho nó bám vào tờ giấy") vừa là mẹo vừa là móc lại. Đã thêm "gọi lại câu đùa" vào thực đơn.
