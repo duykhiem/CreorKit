@@ -76,7 +76,7 @@ export function build({ THREE, K, M, TL }) {
     for (const l of L) if (l.state && name in l.state && l.t0 <= t) { prev = v; v = +l.state[name]; ts = l.t0; }
     return ts >= 0 ? prev + (v - prev) * ease(t, ts, ts + 0.6) : v;
   };
-  const cutLine = L.find(l => l.beat === 'bo-doi') || L[Math.min(2, L.length - 1)], last = L[L.length - 1];
+  const cutLine = L.find(l => l.beat === 'kham-pha' || l.beat === 'bo-doi') || L[Math.min(2, L.length - 1)], last = L[L.length - 1];   // 'bo-doi' = old beat name
 
   function update(t) {
     const cut = ease(t, cutLine.t0 + 0.3, cutLine.t0 + 1.6) * (1 - ease(t, last.t0, last.t0 + 1.3));

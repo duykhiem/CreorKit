@@ -49,7 +49,7 @@ Chọn A vì câu đố treo kéo người xem tới tận giây 80, và hai ý 
 |---|---|---|---|---|---|
 | L01 | 0,4–2,6 | moc-cau | moc-cau, cau-do-treo | Mở toang tủ lạnh, phòng mát hơn hay nóng hơn? | 10 |
 | L02 | 3,1–4,8 | dat-cuoc | – | Đoán trước đi, cuối video có đáp án. | 8 |
-| L03 | 5,7–7,5 | bo-doi | doi-hinh-lon | Mình bổ đôi chiếc tủ ra xem nhé. | 8 |
+| L03 | 5,7–7,5 | kham-pha | doi-hinh-lon | Cùng xem bên trong chiếc tủ nhé. | 7 |
 | L04 | 8,3–11,0 | co-che-1 | lat-ngo-nhan | Bất ngờ đầu tiên: tủ lạnh không hề tạo ra hơi lạnh. | 12 |
 | L05 | 11,4–14,3 | co-che-1 | nhan-hoa | Nó chỉ khuân hơi nóng trong ruột tủ, rồi đem đổ ra ngoài. | 13 |
 | L06 | 15,2–18,1 | co-che-1 | the-muc | Khuân bằng một chất chạy vòng trong ống, gọi là môi chất lạnh. | 13 |
@@ -76,7 +76,7 @@ Tổng ước lượng: 95,1 s (gồm 4,5 s dải nguồn).
 |---|---|---|---|
 | Móc câu | 0,4–2,6 | L01 | câu đố đặt cược, treo tới L19 |
 | Đặt cược + lời hứa | 3,1–4,8 | L02 | "cuối video có đáp án" |
-| Bổ đôi | 5,7 | L03 | đổi hình lớn |
+| Khám phá bên trong | 5,7 | L03 | đổi hình lớn |
 | Phần 1: bay hơi | 8,3–33,3 | L04–L09 | 8,3 lật ngộ nhận · 11,4 nhân hoá "khuân" · 18,5 so sánh mồ hôi · 24,5 đoán con số · 27,9 hậu quả vi khuẩn |
 | Câu đố | 34,1–44,4 | L10–L11 | 37,7 câu đố A/B/C + đếm ngược 3 s |
 | Giải đố + phần 2 | 44,4–63,2 | L12–L15 | 44,4 lật vai trò (làm nóng để nhả nhiệt) · 53,9 bất ngờ "hông tủ ấm" |
@@ -135,7 +135,7 @@ Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; Hy
 | Giây (ước) | Tiếng |
 |---|---|
 | 0,0 | ù nhẹ của máy nén + gió hơi lạnh (nhiễu lọc thấp) |
-| 5,7 | vút (bổ đôi) |
+| 5,7 | vút (nhìn vào bên trong) |
 | 8,3 | "bùm" thấp + tem SAI |
 | 24,5 / 27,9 | "xoẹt" + ding nhẹ khi ô "?" lật ra 4 °C |
 | 37,7–40,6 | "pốp" từng thẻ câu đố; tích ×3; nhạc hạ còn −30 dB |
@@ -161,7 +161,7 @@ Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; Hy
 | 2 | Câu 1 ≤ 11 tiếng, xong trước giây 3 | Đạt: 10 tiếng, xong ở 2,6 s |
 | 3 | Tiêu đề, câu 1, ảnh bìa cùng một ý | Đạt |
 | 4 | Lời hứa được trả | Đạt: L02 → L19 |
-| 5 | Bổ đôi trước giây 10 | Đạt: 5,7 s |
+| 5 | Nhìn vào bên trong trước giây 10 | Đạt: 5,7 s |
 | 6 | Bất ngờ 1 trước giây 20 | Đạt: 8,3 s |
 | 7 | Móc lại ≤ 15 s | Đạt: dài nhất 10,9 s |
 | 8 | Câu đố A/B/C, dừng 3 s | Đạt: 37,7 s (40 %); hai lựa chọn sai đều sai theo nguồn |
@@ -177,7 +177,7 @@ Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; Hy
 
 ## 10. Điều rút ra khi thử (đã sửa vào prompt)
 
-1. Bản nháp đầu dài 101 s và bổ đôi ở giây 14, vì có 4 câu trước cảnh bổ đôi. Đã thêm **ngân sách tiếng cho từng nhịp** vào bảng nhịp (trước bổ đôi tối đa khoảng 30 tiếng).
+1. Bản nháp đầu dài 101 s và cảnh nhìn vào bên trong ở giây 14, vì có 4 câu trước nó. Đã thêm **ngân sách tiếng cho từng nhịp** vào bảng nhịp (trước bổ đôi tối đa khoảng 30 tiếng).
 2. Câu 1 dài 13 tiếng đọc xong ở 3,3 s: luật "14 tiếng, trước giây 3" tự mâu thuẫn ở tốc độ 4,5 tiếng/s. Đã đổi thành **tối đa 11 tiếng**.
 3. Đoạn "cơ chế 2 → Vì vậy" bản đầu có khoảng 20 s không móc lại. Cách sửa hay nhất là **cú lật "đáp án sai hợp lý"** (L16 "Khoan đã… thì phải giữ nguyên chứ?") mở lại câu đố treo trước khi giải. Đã thêm vào thực đơn.
 4. Mẹo bảo quản (4 °C, vi khuẩn) đặt cuối làm video kéo dài sau khi đã có đáp án. Chuyển lên giữa làm "đoán con số" thì vừa là móc lại vừa giữ phần kết gọn. Đã thêm luật: sau câu trả lời lõi chỉ còn tối đa 2 câu.

@@ -71,7 +71,7 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
    - Xoay, đặt, co giãn bằng `position`, `rotation`, `scale` của mesh. Muốn vật xoay quanh trục của chính nó sau khi đã nằm ngang, đặt `rotation.order = 'ZYX'` như cái bơm trong mẫu.
 3. **Tô màu theo vai trò** ở bảng 5.4, không theo tên vật. Bộ phận nóng thêm `emis`, rồi đổi bằng `userData.setEmis([r, g, b])` theo giây. `mat` là hoa văn: 1 gạch men, 2 lưới, 3 ván sàn, 4 sọc.
 4. **Viền**: `OL.body` 2,6 cho thân lớn, ra 3,5 px. `OL.part` 2,2 cho bộ phận, ra 3,0 px. `OL.fine` 1,3 cho lưới, giọt, nút nhỏ, ra 1,8 px. Sàn và tường đặt `outline: 0`.
-5. **Vỏ ngoài** để trong biến `shell`. Mẫu tự chuyển vỏ từ đục (1,0) sang trong (0,13) khi tới câu có `"beat": "bo-doi"`, và đóng lại ở câu cuối.
+5. **Vỏ ngoài** để trong biến `shell`. Mẫu tự chuyển vỏ từ đục (1,0) sang trong (0,13) khi tới câu có `"beat": "kham-pha"` (tên cũ `"bo-doi"` vẫn được nhận), và đóng lại ở câu cuối.
 6. **Điểm neo**: thêm vào `ANCHORS` mỗi bộ phận có nhãn, đúng tên mà `script.json` dùng ở `"anchor"`. Nhãn tự chiếu điểm 3D lên màn hình theo máy quay.
 7. **Dòng chảy**: viết đường đi thành danh sách điểm 3D đi đúng theo ống đã vẽ, rồi trong `update(t)` gọi `water.userData.set(flowPoints(điểm, t), bán_kính)`. Bật tắt theo câu bằng `"state": {"flow": 1}`. Các trạng thái khác (`hot`, `spin`, hay tên mới) đọc bằng `keyed('tên', t)`, đổi mượt trong 0,6 s.
 8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
@@ -195,7 +195,7 @@ GÓC ĐÃ LÀM RỒI:    {{chủ đề/góc kể mà kênh hoặc bộ này đã
 >
 > Mục tiêu theo thứ tự ưu tiên: (1) **đúng sự thật**, (2) **người xem ở lại tới câu cuối**, (3) xem xong hiểu được một nguyên lý và nhớ được một con số.
 >
-> Hình là **3D thật** kiểu **cel-shaded**: tô phẳng 2 tông sáng/tối, **viền mực đen quanh mọi vật**, màu pastel, vật **vỏ trong suốt / bổ đôi** để thấy bên trong, đặt trong một căn phòng thật trong nhà. Không làm 2D giả 3D, không chiếu xiên, không cắt giấy.
+> Hình là **3D thật** kiểu **cel-shaded**: tô phẳng 2 tông sáng/tối, **viền mực đen quanh mọi vật**, màu pastel, vật **vỏ trong suốt / cắt lớp** để thấy bên trong, đặt trong một căn phòng thật trong nhà. Không làm 2D giả 3D, không chiếu xiên, không cắt giấy.
 >
 > Lời đọc tiếng Việt giọng nam miền Bắc (VieNeu-TTS v3 Turbo, preset "Hải Đăng"), xưng "mình" và "bạn", câu ngắn kiểu trò chuyện, có năng lượng, không giọng đọc bản tin.
 >
@@ -268,7 +268,13 @@ Ngày kiểm: {{dd/mm/yyyy}}
 1. **Móc câu trong 3 giây đầu, bằng cả tiếng lẫn hình.** Khung hình đầu tiên đã có vật chính, chuyển động và tiêu đề; câu 1 **tối đa 11 tiếng** để đọc xong trước giây 3 (ở 4,5 tiếng/giây, bắt đầu ở 0,4 s, 12 tiếng đã sang giây 3,1). Không chào hỏi, không giới thiệu kênh, không màn đen.
 2. **Câu 1 tạo một khoảng trống thông tin** người xem muốn lấp: con số nghịch lý, ngộ nhận, câu hỏi đặt cược, hậu quả thật. Cụ thể, không chung chung ("Tủ lạnh không hề tạo ra lạnh" thay vì "Tủ lạnh có nhiều điều thú vị").
 3. **Câu 2 hoặc 3 đặt cược và hứa trả lời:** vì sao điều này đáng biết với chính người xem (tiền điện, mùi hôi, tắc ống, an toàn) và "tới cuối video bạn sẽ biết…". Chỉ hứa điều video trả lời.
-4. **Bổ đôi sớm:** cảnh cắt lớp (vỏ chuyển trong suốt) xảy ra trước giây 10. Đây là cú đổi hình lớn đầu tiên. Nghĩa là **các câu trước câu bổ đôi cộng lại tối đa khoảng 30 tiếng**, thường là 2 hoặc 3 câu.
+4. **Nhìn vào bên trong sớm:** cảnh khám phá bên trong (vỏ chuyển trong suốt, cắt lớp, chui vào trong) xảy ra trước giây 10. Đây là cú đổi hình lớn đầu tiên. Nghĩa là **các câu trước câu khám phá cộng lại tối đa khoảng 30 tiếng**, thường là 2 hoặc 3 câu. Câu dẫn vào cảnh này dùng lời chung, hợp với chủ đề, không mặc định "bổ đôi" (sửa 13/12/2026 theo yêu cầu của chủ kênh, vì phần lớn video không thật sự cắt đôi vật). Chọn động từ đúng với điều hình đang làm, tối đa khoảng 8 tiếng:
+   - Chung, dùng được gần như mọi chủ đề: "Cùng xem bên trong … nhé.", "Chuyện gì đang xảy ra bên trong …?", "Cùng khám phá bên trong … nào."
+   - Vỏ chuyển trong suốt: "Giờ nhìn xuyên qua lớp vỏ nào."
+   - Có nắp hay vỏ tháo được: "Mình mở … ra xem nhé."
+   - Theo dòng chảy (nước, điện, khí): "Đi theo dòng nước xuống dưới nào."
+   - Vật rất nhỏ hoặc thu nhỏ vào trong: "Thu nhỏ lại, chui vào trong xem nhé."
+   - Chỉ nói "bổ đôi" hay "cắt đôi" khi hình thật sự tách vật làm hai nửa.
 5. **Mỗi 10 đến 15 giây một móc lại** (thiết bị ở 3.3): câu hỏi mới, câu đố, con số bất ngờ, đổi cảnh lớn, gag, "nhưng đây mới là chỗ lạ". Thẻ mục mới hay cắt cảnh thường **không** tính là móc lại. Không đoạn nào quá 15 giây chỉ liệt kê bộ phận. Chỗ hay bị hổng nhất là đoạn "cơ chế cuối → Vì vậy → mẹo": đặt cú lật hoặc câu đùa gọi lại vào đó.
 6. **Mở vòng nhỏ trước khi đóng vòng cũ.** Trả lời một câu hỏi thì gieo luôn câu hỏi kế tiếp trong cùng câu hoặc câu sau ("…nhưng hơi lạnh ấy lấy từ đâu ra?"). Câu hỏi lớn nhất (câu hỏi lõi) chỉ được trả lời trọn vẹn ở 75 đến 90 % thời lượng.
 7. **Ít nhất một câu đố "đoán trước khi xem"** ở khoảng 25 đến 45 % thời lượng: 2 hoặc 3 lựa chọn hiện trên hình, đếm ngược 3 giây, máy quay vẫn chuyển động nhẹ, rồi mới giải. Hỏi người xem đoán trước làm họ hiểu sâu hơn khi xem đáp án. **Mỗi lựa chọn sai phải sai theo chính nguồn**; bỏ lựa chọn "nửa đúng" (ví dụ "nước sôi làm nứt ống" có thể đúng với vài loại ống). Lựa chọn sai hay nhất là điều người xem hay tin.
@@ -333,7 +339,7 @@ Mật độ tối thiểu trong video 90 giây: 1 móc câu, 1 câu đố, 2 chi
 |---|---|---|---|---|---|---|
 | 1 | Móc câu | 0,0 đến 3,0 | ≤ 11 | Câu 1: khoảng trống thông tin (3.2) | móc câu | khung đầu đã có vật, tiêu đề, chuyển động |
 | 2 | Đặt cược + lời hứa | 3 đến 8 | 8 đến 20 | Vì sao đáng biết với bạn; "tới cuối video…" | đặt cược cá nhân | đẩy máy quay vào vật |
-| 3 | Bổ đôi | 5 đến 10 | ~8 (trước nó tổng ≤ 30) | "Mình bổ đôi … ra xem nhé." | đổi hình lớn | vỏ chuyển trong suốt |
+| 3 | Khám phá bên trong | 5 đến 10 | ~8 (trước nó tổng ≤ 30) | Câu dẫn chung, hợp chủ đề (3.1 luật 4), vd. "Cùng xem bên trong … nhé." | đổi hình lớn | vỏ chuyển trong suốt |
 | 4 | Phần 1 cơ chế | 8 đến 28 | 60 đến 90 | 3 đến 5 câu, đi theo dòng chảy | bất ngờ 1 trước giây 20; so sánh đời thường; đoán con số | thẻ mục 1, nhãn |
 | 5 | Câu đố | 28 đến 42 | 25 đến 30 + dừng 3 s | Hỏi, 2 đến 3 lựa chọn, đếm ngược, giải | hóc búa | thẻ câu đố, đếm ngược 3 s |
 | 6 | Phần 2 cơ chế | 42 đến 60 | 55 đến 75 | 3 đến 4 câu | gag 1; móc lại ở ~45 | thẻ mục 2 và 3 |
@@ -436,7 +442,7 @@ Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi
 ### 5.5 Bối cảnh và vật thể
 - Một căn phòng thật, đơn giản, theo `{{BỐI CẢNH}}`: sàn ván hoặc gạch, tường gạch ô, vài đồ nội thất màu ở bảng trên, một chậu cây. Không người thật; nếu cần người, chỉ dùng bàn tay đơn giản cùng phong cách.
 - Vật chính chung chung, **không nhãn hiệu**, kích thước thật (ghi kích thước vào FACTS.md nếu lấy từ nguồn).
-- Cắt lớp: vỏ chuyển dần sang trong suốt khi nói "bổ đôi" (khoảng 1,3 s). Bên trong để đặc.
+- Cắt lớp: vỏ chuyển dần sang trong suốt ở câu khám phá bên trong (`"beat": "kham-pha"`, khoảng 1,3 s). Bên trong để đặc.
 - Bố cục thoáng: không để vật trước che bộ phận đang nói. Bị che thì đổi góc máy.
 - Dựng từ khối đơn giản nhưng **bo cạnh**: hộp bo tròn, trụ, cầu, vật tiện tròn, ống uốn cong ở góc. Mỗi chỗ ráp thật (cửa, gioăng, bản lề, tay nắm, ốc) là một mảnh riêng có viền riêng. Vách bị cắt cho thấy 3 lớp. Cách làm và danh sách kiểm ở D.6.
 
@@ -589,7 +595,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 ### 10.1 Các bước
 1. Đọc `AGENTS.md`, file này và 2 ví dụ trong `examples/`. Làm trong một thư mục mới cho chủ đề: `python3 tools/new_video.py <slug>` (tên không dấu, nối bằng gạch), rồi `cd videos/<slug>`. Không sửa `examples/` hay video khác.
 2. Tìm và đọc nguồn (WebSearch/WebFetch), viết FACTS.md. Không đủ nguồn cho một ý thì bỏ ý đó.
-3. Nếu chưa biết tên kênh (phần 0 trống, người dùng chưa từng nói), hỏi người dùng rồi chờ. Viết 3 phương án góc kể, chọn 1, viết kịch bản và `script.json` (10.2). Chạy `python3 ../../tools/estimate.py script.json`: nó ước lượng mốc giây từng câu (4,5 tiếng/giây, cùng khoảng lặng như `timeline.py`) và kiểm câu 1, giây bổ đôi, vị trí câu đố, khoảng dài nhất giữa hai móc lại, tỉ lệ lời đọc, vị trí câu trả lời lõi. Sửa kịch bản tới khi đạt hết và độ dài lệch không quá 10 %. `python3 ../../tools/tables.py script.json` in sẵn bảng kịch bản và bảng chữ trên hình dạng Markdown.
+3. Nếu chưa biết tên kênh (phần 0 trống, người dùng chưa từng nói), hỏi người dùng rồi chờ. Viết 3 phương án góc kể, chọn 1, viết kịch bản và `script.json` (10.2). Chạy `python3 ../../tools/estimate.py script.json`: nó ước lượng mốc giây từng câu (4,5 tiếng/giây, cùng khoảng lặng như `timeline.py`) và kiểm câu 1, giây nhìn vào bên trong, vị trí câu đố, khoảng dài nhất giữa hai móc lại, tỉ lệ lời đọc, vị trí câu trả lời lõi. Sửa kịch bản tới khi đạt hết và độ dài lệch không quá 10 %. `python3 ../../tools/tables.py script.json` in sẵn bảng kịch bản và bảng chữ trên hình dạng Markdown.
 4. Chấm phần 9.1 và 9.2 trên kịch bản. Gửi kịch bản và bảng nhịp cho người dùng nếu họ muốn duyệt nội dung trước.
 5. Cài đặt (D.4), chạy `node ../../kit/render.mjs check` (thêm `--gpu` nếu có card). Đọc lời bằng `python3 ../../kit/tts_vieneu.py script.json voice`, chạy lại `python3 ../../tools/estimate.py script.json --dur voice/dur.json` với độ dài thật, rồi `python3 ../../kit/timeline.py`.
 6. Sửa `scene.js` trong thư mục video (đã chép từ `kit/scene_template.js`), thay phần `OBJECT` theo D.3. Chỉ dùng Three.js; không đổi sang công cụ 3D khác. Không sửa `kit/web/toon.js` và `kit/web/overlay.js` cho riêng một video; cần thành phần chữ mới thì thêm vào `overlay.js` và ghi vào phần 6 để cả bộ dùng chung.

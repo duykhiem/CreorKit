@@ -34,11 +34,11 @@
   {
    "id": "L03",
    "scene": "reveal",
-   "beat": "bo-doi",
+   "beat": "kham-pha",
    "device": [
     "doi-hinh-lon"
    ],
-   "text": "Mình bổ đôi chiếc tủ ra xem nhé.",
+   "text": "Cùng xem bên trong chiếc tủ nhé.",
    "hold": 0.4,
    "shot": "medium"
   },

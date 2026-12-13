@@ -25,7 +25,7 @@ SKELETON = {
     "lines": [
         {"id": "L01", "scene": "hook", "beat": "moc-cau", "device": ["moc-cau"], "text": "Câu móc, tối đa mười một tiếng?", "onscreen": [{"type": "title"}]},
         {"id": "L02", "scene": "hook", "beat": "dat-cuoc", "device": [], "text": "Đoán trước đi, cuối video có đáp án."},
-        {"id": "L03", "scene": "reveal", "beat": "bo-doi", "device": ["doi-hinh-lon"], "text": "Mình bổ đôi nó ra xem nhé.", "hold": 0.4},
+        {"id": "L03", "scene": "reveal", "beat": "kham-pha", "device": ["doi-hinh-lon"], "text": "Cùng xem bên trong nó nhé.", "hold": 0.4},
         {"id": "L04", "scene": "reveal", "beat": "ket-noi-vong", "device": [], "text": "Câu cuối nối vòng về khung đầu."},
     ],
 }

@@ -53,11 +53,11 @@
   {
    "id": "L04",
    "scene": "sink",
-   "beat": "bo-doi",
+   "beat": "kham-pha",
    "device": [
     "doi-hinh-lon"
    ],
-   "text": "Mình bổ đôi gầm bồn ra xem nhé.",
+   "text": "Cùng xem bên trong gầm bồn nhé.",
    "hold": 0.4
   },
   {

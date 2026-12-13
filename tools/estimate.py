@@ -25,8 +25,8 @@ first = rows[0]; print(f"Câu 1: {first[1]} tiếng, xong ở {first[3]:.1f} s (
 def first_t(pred):
     for L, n, t0, t1 in rows:
         if pred(L): return t0
-cut = first_t(lambda L: L.get('beat') == 'bo-doi')
-print(f"Bổ đôi ở: {cut if cut is None else round(cut,1)} s (luật: < 10 s)")
+cut = first_t(lambda L: L.get('beat') in ('kham-pha', 'bo-doi'))
+print(f"Nhìn vào bên trong ở: {cut if cut is None else round(cut,1)} s (luật: < 10 s)")
 quiz = first_t(lambda L: any(d.startswith('cau-do') for d in L.get('device', [])) and L.get('beat') == 'cau-do')
 print(f"Câu đố ở: {quiz if quiz is None else round(quiz,1)} s = {'' if quiz is None else round(100*quiz/total)} % (luật: 25-45 %)")
 hooks = [t0 for L, n, t0, t1 in rows if [d for d in L.get('device', []) if d != 'the-muc']] + [total - END]

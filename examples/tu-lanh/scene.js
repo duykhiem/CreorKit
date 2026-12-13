@@ -211,7 +211,7 @@ export function build({ THREE, K, M, TL }) {
 
   // ================================================================ state
   const Ls = TL.lines, ease = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const cutLine = Ls.find(l => l.beat === 'bo-doi') || Ls[Math.min(2, Ls.length - 1)], last = Ls[Ls.length - 1];
+  const cutLine = Ls.find(l => l.beat === 'kham-pha' || l.beat === 'bo-doi') || Ls[Math.min(2, Ls.length - 1)], last = Ls[Ls.length - 1];
   const hotLine = Ls.find(l => l.beat === 'giai-do') || cutLine, openLine = Ls.find(l => l.beat === 'tra-loi-loi');
   const doors = [fridgeDoor, freezerDoor], [rSkin, rCore, rLiner] = right.userData.layers, endCut = (openLine || last).t0;
   // cold air spilling out of the open door: three streams that fall to the floor

@@ -2,7 +2,7 @@
 // (or a default by beat); hard cut when the preset changes, slow push + slight orbit while it stays.
 // The last line returns to the first frame's exact framing so the reel loops seamlessly.
 const ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-export const DEFAULT_BY_BEAT = { 'moc-cau': 'wide', 'dat-cuoc': 'wide', 'bo-doi': 'medium', 'cau-do': 'medium', 'ket-noi-vong': 'wide' };
+export const DEFAULT_BY_BEAT = { 'moc-cau': 'wide', 'dat-cuoc': 'wide', 'kham-pha': 'medium', 'bo-doi': 'medium', 'cau-do': 'medium', 'ket-noi-vong': 'wide' };
 
 export function shotList(lines) {
   return lines.map((l, i) => (i === lines.length - 1 ? 'wide' : l.shot || DEFAULT_BY_BEAT[l.beat] || ['close', 'medium', 'low'][i % 3]));

@@ -49,7 +49,7 @@ Chọn A, và dùng B làm câu đố giữa video (L10), vì như vậy video c
 | L01 | 0,4–2,4 | moc-cau | moc-cau, doi-quy-mo | Khối mỡ này nặng một trăm ba mươi tấn. | 9 |
 | L02 | 2,9–5,1 | dat-cuoc | – | Nó kết lại từ mỡ nấu ăn và khăn ướt. | 10 |
 | L03 | 5,9–8,8 | dat-cuoc | dat-cuoc-ca-nhan, cau-do-treo | Bản nhỏ của nó có thể nằm ngay dưới bồn rửa nhà bạn. | 13 |
-| L04 | 9,3–11,0 | bo-doi | doi-hinh-lon | Mình bổ đôi gầm bồn ra xem nhé. | 8 |
+| L04 | 9,3–11,0 | kham-pha | doi-hinh-lon | Cùng xem bên trong gầm bồn nhé. | 7 |
 | L05 | 12,3–15,0 | co-che-1 | the-muc | Dầu mỡ còn nóng thì lỏng, trôi tuột xuống ống rất ngoan. | 12 |
 | L06 | 15,8–20,2 | co-che-1 | so-sanh-doi-thuong | Nhưng ống thì mát. Mỡ nguội đi và đông lại, y như lớp mỡ trên nồi canh để qua đêm. | 20 |
 | L07 | 20,7–23,6 | co-che-1 | nhan-hoa | Lúc nóng thì hiền, nguội rồi là bám thành ống dai như đỉa. | 13 |
@@ -75,7 +75,7 @@ Tổng ước lượng: 88,4 s (gồm 4,5 s dải nguồn).
 |---|---|---|---|
 | Móc câu | 0,4–2,4 | L01 | hậu quả thật, ô số 130 TẤN, khối mỡ khổng lồ trong cống |
 | Đặt cược | 2,9–8,8 | L02–L03 | 5,9 "ngay dưới bồn rửa nhà bạn", câu đố treo: vậy làm sao? |
-| Bổ đôi | 9,3 | L04 | đổi quy mô: từ cống khổng lồ về gầm bồn nhỏ |
+| Khám phá bên trong | 9,3 | L04 | đổi quy mô: từ cống khổng lồ về gầm bồn nhỏ |
 | Phần 1: nguội và đông | 12,3–27,6 | L05–L08 | 15,8 so sánh nồi canh · 20,7 nhân hoá "dai như đỉa" · 24,0 tua nhanh lớp mỡ dày lên |
 | Câu đố | 28,4–38,3 | L09–L10 | 31,8 câu đố A/B/C + đếm ngược 3 s |
 | Giải đố + phần 2 | 38,3–52,7 | L11–L13 | 38,3 tem SAI · 48,5 lật vai trò: khăn ướt |
@@ -137,7 +137,7 @@ Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng m�
 | Giây (ước) | Tiếng |
 |---|---|
 | 0,0 | tiếng nước nhỏ giọt vọng trong cống (nhiễu lọc + tiếng vang ngắn), nhạc vào ngay |
-| 9,3 | vút (bổ đôi, đổi quy mô) |
+| 9,3 | vút (nhìn vào bên trong, đổi quy mô) |
 | 12,3 | tiếng dầu chảy (nhiễu lọc dải hẹp, chậm hơn tiếng nước) |
 | 24,0 | âm "rè" thấp dần trong lúc tua nhanh |
 | 31,8–34,8 | "pốp" từng thẻ câu đố; tích ×3; nhạc hạ |
@@ -162,7 +162,7 @@ Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng m�
 | 2 | Câu 1 ≤ 11 tiếng, xong trước giây 3 | Đạt: 9 tiếng, xong ở 2,4 s |
 | 3 | Tiêu đề, câu 1, ảnh bìa cùng một ý | Đạt (bản đầu "…bắt đầu từ bồn rửa?" bị bỏ vì khẳng định quá nguồn) |
 | 4 | Lời hứa được trả | Đạt: L03 → L19 |
-| 5 | Bổ đôi trước giây 10 | Đạt sát: 9,3 s |
+| 5 | Nhìn vào bên trong trước giây 10 | Đạt sát: 9,3 s |
 | 6 | Bất ngờ 1 trước giây 20 | Đạt: khối mỡ ở 0 s, so sánh nồi canh 15,8 s |
 | 7 | Móc lại ≤ 15 s | Đạt: dài nhất 10,5 s |
 | 8 | Câu đố A/B/C, dừng 3 s | Đạt: 31,8 s (36 %) |
@@ -177,7 +177,7 @@ Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng m�
 
 ## 10. Điều rút ra khi thử (đã sửa vào prompt)
 
-1. Móc câu kiểu "hậu quả thật" cần thêm một câu đặt cược nối về nhà người xem, nên 3 câu trước bổ đôi đã chạm giới hạn giây 10. Ngân sách tiếng trước bổ đôi (khoảng 30) là đúng chỗ phải giữ.
+1. Móc câu kiểu "hậu quả thật" cần thêm một câu đặt cược nối về nhà người xem, nên 3 câu trước cảnh nhìn vào bên trong đã chạm giới hạn giây 10. Ngân sách tiếng trước bổ đôi (khoảng 30) là đúng chỗ phải giữ.
 2. Bản đầu có lựa chọn sai "C. ỐNG BỊ NỨT". Lựa chọn này không chắc sai (nước sôi có thể hại một số loại ống nhựa), nên người xem chọn C cũng không hẳn sai. Đã thêm luật: **mọi lựa chọn sai phải sai theo chính nguồn**, không dùng lựa chọn "nửa đúng".
 3. Tiêu đề bản đầu "…bắt đầu từ bồn rửa?" khẳng định nhiều hơn nguồn (khối mỡ có cả khăn ướt từ bồn cầu). Đã đổi thành câu hỏi mà video trả lời đúng ("từ đâu ra?"). Luật 2.1.7 đủ để bắt lỗi này, nhưng đã thêm ví dụ vào phần tiêu đề.
 4. Đoạn "Vì vậy → mẹo" bản đầu dài 18,7 s không móc lại. Câu đùa **gọi lại** ("mỡ đã thích bám thì cho nó bám vào tờ giấy") vừa là mẹo vừa là móc lại. Đã thêm "gọi lại câu đùa" vào thực đơn.
