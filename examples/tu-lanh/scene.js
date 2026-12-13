@@ -23,7 +23,7 @@ const MC_Z = ZB + 0.24, MC_Y = YB + 0.27;                      // machine compar
 const XW = XR - T / 2;                                          // middle of the right wall: condenser plane
 
 export const SHOTS = {
-  wide:   { eye: [1.30, 1.30, 2.15], target: [-0.12, 0.95, -0.90], fov: 42 },
+  wide:   { eye: [1.45, 1.45, 2.55], target: [-0.12, 1.08, -0.90], fov: 42 },
   medium: { eye: [1.30, 1.30, 1.45], target: [-0.06, 0.92, -0.90], fov: 40 },
   inside: { eye: [0.62, 1.05, 0.55], target: [-0.06, 0.82, -0.92], fov: 38 },
   evap:   { eye: [0.42, 1.58, -0.05], target: [-0.06, 1.46, -1.08], fov: 34 },
@@ -101,7 +101,7 @@ export function build({ THREE, K, M, TL }) {
   // front trim above the freezer door, opaque, with the channel name (PROMPT.md 5.8)
   add(rbox(XL + 0.002, XR - 0.002, 1.705, YT - 0.002, ZF, ZF + 0.05, 0.01, P.panel, { outline: OL.part }));
   at(vent(0.10, 0.026, 5, '#22262f', {}, true), XR - 0.09, 1.727, ZF + 0.051);
-  if (TL.channel) at(nameplate(TL.channel, 0.16, { surface: P.panel, maxHeight: 0.022 }), -0.10, 1.7275, ZF + 0.0515);
+  if (TL.channel) at(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.042 }), -0.10, 1.7275, ZF + 0.0515);
 
   // ================================================================ doors (hinged on the right edge)
   function door(y0, y1, handleY, handleLen) {

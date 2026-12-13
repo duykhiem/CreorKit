@@ -61,8 +61,8 @@ export function build({ THREE, K, M, TL }) {
   // when the shell turns see-through, so the name is visible in every wide and medium shot. Text comes from
   // "channel" in script.json; with no name, nothing is drawn and `render.mjs check` warns.
   if (TL.channel) {
-    const logo = add(nameplate(TL.channel, 0.16, { surface: P.panel, maxHeight: 0.026 }));
-    logo.position.set(-0.27, HT - 0.05, Z1 + 0.0115);           // 1.5 mm in front of the panel face (z = Z1 + 0.01)
+    const logo = add(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.07 }));
+    logo.position.set(-0.12, HT - 0.05, Z1 + 0.0115);           // 1.5 mm in front of the panel face (z = Z1 + 0.01)
   }
   const water = add(drops(P.water));
   add(M.contactShadow(X1 - X0, Z1 - Z0, { r: 0.01, soft: 0.08, strength: 0.36 })).position.set((X0 + X1) / 2, 0.001, (Z0 + Z1) / 2);

@@ -75,7 +75,7 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
 6. **Điểm neo**: thêm vào `ANCHORS` mỗi bộ phận có nhãn, đúng tên mà `script.json` dùng ở `"anchor"`. Nhãn tự chiếu điểm 3D lên màn hình theo máy quay.
 7. **Dòng chảy**: viết đường đi thành danh sách điểm 3D đi đúng theo ống đã vẽ, rồi trong `update(t)` gọi `water.userData.set(flowPoints(điểm, t), bán_kính)`. Bật tắt theo câu bằng `"state": {"flow": 1}`. Các trạng thái khác (`hot`, `spin`, hay tên mới) đọc bằng `keyed('tên', t)`, đổi mượt trong 0,6 s.
 8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
-9. **Tên kênh** (5.8): `const logo = add(nameplate(TL.channel, 0.16, { surface: P.panel, maxHeight: 0.026 }))`, rồi đặt `logo.position` cách mặt bề mặt 1,5 mm, lệch về một góc, và xoay `logo.rotation` cho hướng ra cùng mặt đó (mặc định quay về +Z). Đặt lên bộ phận không trong suốt. Không thêm thẻ nền: chữ in thẳng, nhỏ và mờ. Vật nhỏ (ấm, cốc) thì giảm `maxHeight` còn 1 đến 1,5 cm.
+9. **Tên kênh** (5.8): `const logo = add(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.07 }))`, rồi đặt `logo.position` cách mặt bề mặt 1,5 mm, ở giữa hoặc phần trên giữa của mặt, và xoay `logo.rotation` cho hướng ra cùng mặt đó (mặc định quay về +Z). Đặt lên bộ phận không trong suốt. Không thêm thẻ nền: chữ in thẳng, hơi mờ. Chỉnh `maxHeight` theo cỡ vật cho đạt cỡ chữ ở 5.8 (vật nhỏ như ấm, cốc thì khoảng 2 cm).
 10. Xuất ảnh mẫu và xem: tên kênh có đọc được không, vật có che bộ phận đang nói không, nhãn có nằm ngoài vùng phụ đề không, viền có đứt hay đen đặc không. Viền đứt ở góc vuông là bình thường với hộp; viền đen đặc phủ cả vật nghĩa là pháp tuyến bị ngược.
 
 ### D.6 Làm model chi tiết và đẹp
@@ -456,18 +456,19 @@ Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi
 
 ### 5.8 Tên kênh trên bề mặt vật (khẳng định bản quyền)
 
-Tên kênh của bạn được **in lên một bề mặt có thật trong cảnh**, như logo nhỏ của hãng sản xuất trên đồ vật, không dán chữ nổi lên khung hình như watermark. Nó phải **nhỏ và mờ**: người xem để ý thì đọc được, không để ý thì không thấy vướng (sửa 13/12/2026 theo yêu cầu của chủ kênh: bản cũ có thẻ nền tối và chữ to, làm rối mắt).
+Tên kênh của bạn được **in lên một bề mặt có thật trong cảnh**, như logo nhỏ của hãng sản xuất trên đồ vật, không dán chữ nổi lên khung hình như watermark. Nó phải **dễ thấy nhưng không lấn**: đủ to để đọc ngay ở cảnh trung, hơi mờ và hoà màu bề mặt nên không vướng mắt (sửa 13/12/2026 theo yêu cầu của chủ kênh: bản đầu có thẻ nền tối và chữ quá to; bản thứ hai quá bé và nằm ở góc khó thấy).
 
 - **Lấy tên ở đâu:** trường `"channel"` trong `script.json`, đúng từng chữ hoa, chữ thường, dấu. Nếu chưa biết, AI phải hỏi (phần 1); không đoán, không dùng tên kênh tham khảo.
 - **Đặt ở đâu, theo thứ tự ưu tiên:**
   1. Trên **vật chính**, ở mặt trước mà người xem nhìn thẳng vào trong cảnh toàn và trung, và **không nằm trên vỏ sẽ trong suốt**. Ví dụ: bảng điều khiển máy rửa bát hay máy giặt, mép trên cửa tủ lạnh, viền trước chậu rửa, thân ấm, đế quạt.
   2. Nếu vật chính không có mặt phẳng nào như vậy (giọt nước, khối mỡ, dòng điện…): trên một vật phụ gắn với vật chính trong cảnh, ví dụ nắp cống, hộp đựng, tờ lịch trên tường.
   3. Nếu 3 giây đầu không có vật chính, được thêm **một** chỗ in thứ hai trên một vật của cảnh mở đầu. Không quá 2 chỗ trong cả video.
-- **Trông thế nào:** chỉ có chữ in thẳng lên bề mặt, **không thẻ nền, không khung, không viền mực**. Font Be Vietnam Pro 700, một dòng. Màu là một sắc của chính bề mặt đó (bề mặt sáng thì sẫm hơn, bề mặt tối thì nhạt hơn), độ đậm 35 đến 55 %, nên trông như chữ dập hay in mờ. Chữ được tô 2 tông theo ánh sáng như bề mặt dưới nó, không phát sáng, không chuyển động riêng. Không đặt trên kính, vỏ trong suốt hay mặt cắt.
-- **Cỡ:** chiều cao chữ cái hoa 8 đến 16 px ở cảnh trung (to nhất 22 px ở cận cảnh), cả dòng rộng không quá 12 % bề ngang khung hình và không quá 1/4 bề ngang mặt đặt nó. Ở cảnh toàn nó chỉ là một dấu nhỏ, không cần đọc được. Đặt lệch về một góc của mặt đó như logo thật, không đặt giữa mặt to nhất của vật.
+- **Trông thế nào:** chỉ có chữ in thẳng lên bề mặt, **không thẻ nền, không khung, không viền mực**. Font Be Vietnam Pro 700, một dòng. Màu là một sắc của chính bề mặt đó (bề mặt sáng thì sẫm hơn, bề mặt tối thì nhạt hơn), độ đậm 60 đến 75 %, nên trông như chữ in hơi mờ. Chữ được tô 2 tông theo ánh sáng như bề mặt dưới nó, không phát sáng, không chuyển động riêng. Không đặt trên kính, vỏ trong suốt hay mặt cắt.
+- **Cỡ:** chiều cao chữ cái hoa 18 đến 30 px ở cảnh trung, 10 đến 18 px ở cảnh toàn, cả dòng rộng 15 đến 25 % bề ngang khung hình và không quá 2/3 bề ngang mặt đặt nó.
+- **Chỗ dễ thấy:** trên mặt lớn nhất, đục, quay về máy quay của vật chính, ở giữa hoặc phần trên giữa của mặt đó (như logo trên cửa tủ hay thân máy), không lệch vào góc. Trong khung hình nó nằm ở vùng y 500 đến 1500 px và không nằm dưới tiêu đề hay phụ đề; bị che thì dời chữ hoặc chỉnh góc máy toàn.
 - **Không che:** tên kênh không bao giờ che bộ phận đang nói, phần cắt lớp, nước hay dòng chảy. Nhãn, ô số, phụ đề không đè lên tên kênh quá 1 câu liền.
 - **Trong lời đọc và chữ trên hình:** không đọc tên kênh, không thêm watermark hay thẻ tên kênh ở góc khung. Chỉ có tên in trên vật, và dòng nguồn cuối video nếu bạn muốn.
-- **Trong mã:** `nameplate(TL.channel, bề_ngang, {surface, maxHeight})`, với `surface` là mã màu của mặt đặt chữ; mặc định độ đậm 0,5, chữ cao tối đa 3 cm. Hàm nằm trong `kit/web/toon.js` (D.3, bước 9); tuỳ chọn `plate` cũ không còn vẽ gì. Thiếu `"channel"` thì không vẽ gì và `render.mjs check` cảnh báo.
+- **Trong mã:** `nameplate(TL.channel, bề_ngang, {surface, maxHeight})`, với `surface` là mã màu của mặt đặt chữ; mặc định độ đậm 0,7, chữ cao tối đa 4,5 cm. Hàm nằm trong `kit/web/toon.js` (D.3, bước 9); tuỳ chọn `plate` cũ không còn vẽ gì. Thiếu `"channel"` thì không vẽ gì và `render.mjs check` cảnh báo.
 
 ---
 
@@ -568,7 +569,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 27. Âm thanh: giọng rõ, nhạc và tiếng động không lấn, đỉnh ≤ 0,95.
 28. File: H.264 + AAC, 1080×1920, 30 fps, độ dài khớp dòng thời gian (ffprobe).
 29. Bản quyền: không logo, watermark, nhạc, hình của kênh khác; vật không nhãn hiệu của hãng.
-30. Tên kênh: đúng từng chữ với `"channel"`, in thẳng lên bề mặt vật chính (hoặc chỗ thay thế ở 5.8), không thẻ nền, mờ (35 đến 55 %), chữ hoa không quá 16 px ở cảnh trung và cả dòng không quá 12 % bề ngang khung; đọc được khi nhìn kỹ ở cảnh trung hay cận; không nằm trên kính hay vỏ trong suốt; không che bộ phận đang nói hay phần cắt lớp; không bị nhãn hay phụ đề che quá 1 câu; không có watermark ở góc khung.
+30. Tên kênh: đúng từng chữ với `"channel"`, in thẳng lên mặt lớn, đục, quay về máy quay của vật chính (hoặc chỗ thay thế ở 5.8), không thẻ nền, hơi mờ (60 đến 75 %), chữ hoa 18 đến 30 px ở cảnh trung và cả dòng 15 đến 25 % bề ngang khung; đọc được ngay ở cảnh trung; không nằm dưới tiêu đề hay phụ đề; không nằm trên kính hay vỏ trong suốt; không che bộ phận đang nói hay phần cắt lớp; không có watermark ở góc khung.
 
 ---
 

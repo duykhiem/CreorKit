@@ -147,7 +147,7 @@ export function tube(points, radius, color, opts, sharp = false) {
  *  A flat plane of `width` metres facing +Z, shaded with the same two tones as the part under it, so it
  *  sits in light or shadow like real print. Place it 1.5 mm in front of the surface and rotate it to the face.
  *  opts: surface (hex of the face it sits on: the ink becomes a shade of it), ink (explicit text colour),
- *  prefix (e.g. '© '), weight (default 700), alpha (default 0.5: faint), maxHeight (metres, default 0.03).
+ *  prefix (e.g. '© '), weight (default 700), alpha (default 0.7: a little faint), maxHeight (metres, default 0.045).
  *  No backing plate: `plate` is ignored. Needs the font loaded first (main.js does). */
 const NFS = /* glsl */`
 uniform sampler2D map; uniform float alpha; uniform vec3 L;
@@ -160,15 +160,15 @@ void main(){
   gl_FragColor = vec4(c, t.a*alpha);
 }`;
 const NVS = VS.replace('varying vec3 v_l;', 'varying vec3 v_l; varying vec2 v_uv;').replace('v_l = position;', 'v_l = position; v_uv = uv;');
-export function nameplate(text, width, { surface = null, ink = null, plate = null, prefix = '', weight = 700, alpha = 0.5, maxHeight = 0.03 } = {}) {
-  // Channel name printed straight on a surface like a small maker's mark (PROMPT.md 5.8): no backing plate,
+export function nameplate(text, width, { surface = null, ink = null, plate = null, prefix = '', weight = 700, alpha = 0.7, maxHeight = 0.045 } = {}) {
+  // Channel name printed straight on a surface like a maker's mark (PROMPT.md 5.8): no backing plate,
   // small, partly transparent, toned to the surface. `surface` = hex of the face it sits on; the ink is then a
   // darker (light face) or lighter (dark face) shade of it. `plate` is no longer drawn (it read as a black box).
   if (plate && !nameplate.warned) { nameplate.warned = true; console.warn('nameplate: "plate" is ignored (PROMPT.md 5.8: no backing plate)'); }
   if (!ink) {
     if (surface) {
       const v = hx(surface), lum = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z;
-      const k = lum > 0.5 ? 0.62 : 1.0, mix = lum > 0.5 ? 0 : 0.45;           // light face: darker shade; dark face: towards white
+      const k = lum > 0.5 ? 0.55 : 1.0, mix = lum > 0.5 ? 0 : 0.55;           // light face: darker shade; dark face: towards white
       const c = [v.x, v.y, v.z].map(x => Math.round(255 * Math.min(1, x * k + (1 - x * k) * mix)));
       ink = '#' + c.map(x => x.toString(16).padStart(2, '0')).join('');
     } else ink = '#3b3f4d';
