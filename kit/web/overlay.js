@@ -153,11 +153,6 @@ export function mystery(c, t, on, off, text, x, y, tFlip) {   // yellow '?' box 
   });
 }
 
-export function illustrativeNote(c, a) {
-  if (a <= 0) return; c.font = FONT_SMALL(22); const s = 'BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ';
-  group(c, 0.7 * a, () => { c.fillStyle = INK; c.fillText(s, W - tw(c, s) - 40, H - 40); });
-}
-
 export function endNote(c, t, on, tEnd, text) {     // dark band y 1740-1920, two lines; '|' splits lines
   const a = win(t, on, tEnd, 0.5, 0.01); if (a <= 0) return;
   c.save(); c.fillStyle = `rgba(31,33,43,${0.6 * a})`; c.fillRect(0, 1740, W, 180); c.font = FONT_SMALL(30);
@@ -205,7 +200,6 @@ export function drawOnscreen(c, t, TL, project, anchors, cut = 0) {
       case 'mystery': { const [x, y0] = at(it, [W / 2, 1500]); mystery(c, t, on, off, it.text, x, Math.min(Math.max(y0 - 120, 760), 1680), on + (it.flip_at ?? 1.2)); break; }
     }
   }
-  illustrativeNote(c, cut);
   const last = lines[lines.length - 1]; endNote(c, t, last.t1 + 0.6, dur, TL.end_note || '');
   captions(c, t, lines);
   fadeOut(c, t, dur);

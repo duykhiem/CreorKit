@@ -50,7 +50,7 @@ Các file trong `kit/`:
 | `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`, `nameplate`, `printed` (chữ hay hình in phẳng lên bề mặt). Khi một bộ phận trong suốt, viền của nó chỉ vẽ ở mép ngoài (dùng stencil), nên lòng vật phía sau không bị phủ xám. |
 | `web/parts.js` | Bộ chi tiết cho vật đẹp hơn (D.6): hộp bo cạnh, tấm có lỗ, ống uốn cong ở góc, ống ruột gà, dây, lá tản nhiệt, khe gió, ốc, gioăng, tay nắm, núm, chân, bản lề, tem, vách 3 lớp khi cắt. Trong `scene.js` gọi qua `M`. Đặt `DETAIL=0` khi chạy `render.mjs` để mọi hàm trả về khối thô (so trước/sau, hoặc dựng nháp). |
 | `web/camera.js` | Gán cảnh toàn, trung, cận hoặc thấp cho từng câu, đẩy máy chậm 8% và xoay nhẹ trong câu, cắt thẳng khi đổi cảnh. Câu cuối về đúng góc khung đầu để video lặp liền. |
-| `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
+| `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
 | `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. Vật thật nên dựng theo D.6; ví dụ đầy đủ là `examples/tu-lanh/scene.js`. `tools/new_video.py --from examples/<ví dụ>/script.json` tự chép `scene.js` của ví dụ đó nếu có. |
 | `render-browser.mjs` | Cách dựng phụ, tuỳ chọn: mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung. Gọi qua `render.mjs --browser`, thêm `--gpu` hoặc `--headed`. Chỉ dùng trên máy đã cho phép có Chromium. |
 | `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 2), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
@@ -487,7 +487,7 @@ Font **Be Vietnam Pro** (OFL): ExtraBold cho mọi chữ, SemiBold cho ghi chú 
 | **Đếm ngược** (mới) | Vòng tròn bán kính 46 ở x 960, y 250, viền vàng #FFD34D dày 8 px chạy hết vòng trong 1 s, số 3-2-1 trắng cỡ 52 viền tối ở giữa. |
 | **Thẻ ngộ nhận + tem** (mới) | Thẻ trắng bo góc 18 ở y 1500, chữ tối cỡ 38 trong ngoặc kép. Tem: chữ nhật bo góc 12, nghiêng -8°, nền #E2504A ("SAI") hoặc #43B97F ("ĐÚNG"), chữ trắng cỡ 64, viền tối 5 px, đặt chồng góc phải thẻ; bật từ 130 % xuống 100 % trong 0,25 s. |
 | **Ô "?"** (mới) | Như ô số, nền vàng, chữ "?" cỡ 60; khi lật, xoay quanh trục dọc 0,3 s thành con số thật. |
-| **Ghi chú minh hoạ** | "BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ", SemiBold 22, tối 70 %, góc dưới phải, cách lề 40 px, khi đang cắt lớp. Cảnh tưởng tượng: "GIẢ SỬ" trong ô ý chính. |
+| **Cảnh tưởng tượng** | "GIẢ SỬ" trong ô ý chính. Không vẽ dòng ghi chú "bố trí bên trong chỉ minh hoạ" lên hình. |
 | **Ghi chú nguồn cuối** | Dải tối 60 % ở y 1740 đến 1920, 2 dòng SemiBold 30 chữ trắng: "Nguồn: …" (tên tổ chức, không đường dẫn dài). |
 
 Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc lệch ngang; không quá 2 nhãn cùng lúc; không nhãn hay ô trống chữ; không đặt câu dài lên hình ngoài phụ đề (lời đã nói thì hình chỉ ghi tên và số).
@@ -593,7 +593,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
   "title": "Dòng 1 tiêu đề | dòng 2 có [từ khoá]",
   "channel": "{{TÊN KÊNH}}",
   "core_question": "{{CÂU HỎI LÕI}}",
-  "end_note": "Nguồn: … Bố trí bên trong chỉ minh hoạ.",
+  "end_note": "Nguồn: …",
   "lines": [
     {"id": "L01", "scene": "hook", "beat": "moc-cau", "device": ["cau-do-dat-cuoc"],
      "text": "Lời đọc, số viết bằng chữ.", "hold": 0,

@@ -21,7 +21,7 @@ SKELETON = {
     "title": "Dòng 1 tiêu đề | dòng 2 có [từ khoá]",
     "channel": "",
     "core_question": "{{CÂU HỎI LÕI}}",
-    "end_note": "Nguồn: … Bố trí bên trong chỉ minh hoạ.",
+    "end_note": "Nguồn: …",
     "lines": [
         {"id": "L01", "scene": "hook", "beat": "moc-cau", "device": ["moc-cau"], "text": "Câu móc, tối đa mười một tiếng?", "onscreen": [{"type": "title"}]},
         {"id": "L02", "scene": "hook", "beat": "dat-cuoc", "device": [], "text": "Đoán trước đi, cuối video có đáp án."},

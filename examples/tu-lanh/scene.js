@@ -2,7 +2,7 @@
 // Top-freezer fridge 0.60 × 1.75 × 0.65 m (sizes typical, not one model) in a kitchen, for examples/tu-lanh.
 // The refrigerant loop: compressor -> discharge line up the right wall -> condenser serpentine inside the right
 // wall (hot, down) -> drier -> capillary wound on the suction line (up) -> evaporator in the freezer (cold)
-// -> suction line down -> compressor. Layout is illustrative ("bố trí bên trong chỉ minh hoạ").
+// -> suction line down -> compressor. Layout is illustrative (simplified).
 // Units: metres, Y up, origin on the floor, back wall at z = -1.25.
 
 export const P = {

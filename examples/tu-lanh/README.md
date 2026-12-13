@@ -128,7 +128,7 @@ Khoảng dài nhất giữa hai móc lại: 10,9 s. Lời đọc 74 % thời lư
 | L19 | thẻ ngộ nhận “MỞ TỦ CHO MÁT PHÒNG” + tem SAI | F6 |
 
 
-Ghi chú: "BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ" từ L03 tới L18. Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; HyperPhysics."
+Dải nguồn cuối: "Nguồn: FDA; Penn State EGEE 102; ĐH Illinois; IKEA; HyperPhysics."
 
 ## 7. Tiếng động
 

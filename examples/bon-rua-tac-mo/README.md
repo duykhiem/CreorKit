@@ -130,7 +130,7 @@ Khoảng dài nhất giữa hai móc lại: 10,5 s. Lời đọc 74 % thời lư
 | L20 | – | F1, F2 |
 
 
-Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng mức chắc chắn của nguồn. "BỐ TRÍ ĐƯỜNG ỐNG CHỈ MINH HOẠ" từ L04 tới L16; "MINH HOẠ" ở cảnh khối mỡ. Dải nguồn: "Nguồn: London Museum (khối mỡ Whitechapel, 9/2017); TCEQ, Texas."
+Ghi chú: ô số ở L01 viết "≈ 130 TẤN (ƯỚC TÍNH)" để đúng mức chắc chắn của nguồn. Dải nguồn: "Nguồn: London Museum (khối mỡ Whitechapel, 9/2017); TCEQ, Texas."
 
 ## 7. Tiếng động
 
