@@ -45,7 +45,7 @@ export const ANCHORS = {
 export function build({ THREE, K, M, TL }) {
   const { box, lathe, part, drops, flowPoints, nameplate, OL } = K;
   const { rbox, plate, pipe, pathPoints, serpentine, helix, wire, fins, vent, screw, gasket, barHandle,
-          knob, foot, hinge, ratingPlate, layeredWall, fade, repeat, extrude } = M;
+          knob, foot, hinge, ratingPlate, layeredWall, fade, repeat, extrude, contactShadow } = M;
   const root = new THREE.Group();
   const add = (m, parent = root) => { parent.add(m); return m; };
   const at = (m, x, y, z, parent = root) => { m.position.set(x, y, z); parent.add(m); return m; };
@@ -63,7 +63,10 @@ export function build({ THREE, K, M, TL }) {
   }
   add(rbox(CX0 + 0.02, CX1 - 0.02, 0, 0.10, -1.20, -0.67, 0.004, P.plinth, { outline: OL.part }));
   add(rbox(CX0 - 0.02, CX1 + 0.01, 0.86, 0.90, -1.25, -0.60, 0.01, P.counter, { outline: OL.part }));
+  at(contactShadow(CX1 - CX0, 0.62, { r: 0.01, soft: 0.07 }), (CX0 + CX1) / 2, 0.001, -0.94);        // contact shadows (5.2)
   // things on the counter: a cup and a stack of plates
+  at(contactShadow(0.08, 0.08, { r: 0.04, soft: 0.025, strength: 0.28 }), -0.62, 0.901, -0.95);
+  at(contactShadow(0.22, 0.22, { r: 0.11, soft: 0.03, strength: 0.28 }), -1.05, 0.901, -0.95);
   at(lathe([[0, 0], [0.035, 0], [0.04, 0.09], [0.036, 0.09], [0.031, 0.006], [0, 0.006]], P.cup, { outline: OL.part }, 28), -0.62, 0.90, -0.95);
   for (let i = 0; i < 5; i++)
     at(lathe([[0, 0], [0.07, 0], [0.11, 0.012], [0.105, 0.014], [0.068, 0.004], [0, 0.004]], P.plate, { outline: OL.fine }, 32), -1.05, 0.90 + i * 0.014, -0.95);
@@ -74,6 +77,7 @@ export function build({ THREE, K, M, TL }) {
   add(pipe([[0.42, 0.32, -1.23], [0.30, 0.32, -1.22], [0.22, 0.14, -1.22]], 0.004, P.handle, { outline: OL.fine }, 0.05));
   // plant on the right
   const PX = 0.95, PZ = -0.95;
+  at(contactShadow(0.20, 0.20, { r: 0.10, soft: 0.06 }), PX, 0.001, PZ);
   at(lathe([[0, 0], [0.10, 0], [0.13, 0.22], [0.145, 0.23], [0.145, 0.26], [0.12, 0.26], [0.11, 0.24], [0, 0.24]], P.pot, { outline: OL.part }, 32), PX, 0, PZ);
   at(part(new THREE.CylinderGeometry(0.115, 0.115, 0.01, 24), P.soil, { outline: 0 }), PX, 0.245, PZ);
   for (let i = 0; i < 7; i++) {                                     // leaves: flattened ellipsoids fanned around
@@ -93,6 +97,7 @@ export function build({ THREE, K, M, TL }) {
   add(layeredWall(XI0, XI1, MC_Y, MC_Y + T, ZB, MC_Z + T, 'y', -1, L3));             // step: top of the compartment
   add(layeredWall(XI0, XI1, YDIV0, YDIV1, ZI0, ZF, 'y', +1, { ...L3, skin: P.liner })); // divider
   for (const x of [XL + 0.06, XR - 0.06]) for (const z of [ZB + 0.06, ZF - 0.06]) at(foot(0.018, YB), x, 0, z);
+  at(contactShadow(XR - XL, ZF - ZB, { r: 0.02, soft: 0.08, strength: 0.36 }), (XL + XR) / 2, 0.001, (ZB + ZF) / 2);   // under the fridge
   // front trim above the freezer door, opaque, with the channel name (PROMPT.md 5.8)
   add(rbox(XL + 0.002, XR - 0.002, 1.705, YT - 0.002, ZF, ZF + 0.05, 0.01, P.panel, { outline: OL.part }));
   at(vent(0.10, 0.026, 5, '#22262f', {}, true), XR - 0.09, 1.727, ZF + 0.051);

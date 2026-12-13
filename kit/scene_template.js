@@ -30,7 +30,7 @@ export const ANCHORS = {            // names used by "anchor" in script.json →
 };
 
 // M = kit/web/parts.js: rounded boxes, bent pipes, fins, vents, screws, gaskets, layered cutaway walls (PROMPT.md D.6).
-// The placeholder below uses only K; a real object should use M (see examples/tu-lanh/scene.js).
+// The placeholder below uses K and M.contactShadow; a real object should use more of M (see examples/tu-lanh/scene.js).
 export function build({ THREE, K, M, TL }) {
   const { box, lathe, tube, part, drops, flowPoints, nameplate, OL } = K;
   const root = new THREE.Group();
@@ -41,6 +41,8 @@ export function build({ THREE, K, M, TL }) {
   add(box(-1.6, 1.6, 0, 2.4, -1.27, -1.25, P.wall, { outline: 0, mat: 1 }));       // tiled back wall
   add(box(0.45, 1.3, 0.08, 0.86, -1.25, -0.62, P.cab, { outline: OL.body }));       // cabinet
   add(box(0.45, 1.3, 0, 0.08, -1.2, -0.66, P.plinth, { outline: OL.part }));
+  add(M.contactShadow(0.85, 0.63, { r: 0.01, soft: 0.07 })).position.set(0.875, 0.001, -0.935);   // contact shadows (5.2)
+  add(M.contactShadow(0.24, 0.24, { r: 0.12, soft: 0.06 })).position.set(-1.15, 0.001, -0.95);
   add(box(0.43, 1.32, 0.86, 0.9, -1.25, -0.6, P.counter, { outline: OL.part }));
   add(lathe([[0, 0], [0.11, 0], [0.14, 0.24], [0, 0.24]], P.pot, { outline: OL.part }, 28)).position.set(-1.15, 0, -0.95);
   const leaf = add(part(new THREE.SphereGeometry(1, 16, 12), P.leaf, { outline: OL.part }));
@@ -63,6 +65,7 @@ export function build({ THREE, K, M, TL }) {
     logo.position.set(-0.13, HT - 0.05, Z1 + 0.0115);           // 1.5 mm in front of the panel face (z = Z1 + 0.01)
   }
   const water = add(drops(P.water));
+  add(M.contactShadow(X1 - X0, Z1 - Z0, { r: 0.01, soft: 0.08, strength: 0.36 })).position.set((X0 + X1) / 2, 0.001, (Z0 + Z1) / 2);
   const shell = add(box(X0, X1, 0, HT - 0.1, Z0, Z1, P.shell, { outline: OL.body }));   // outer shell, see-through when cut
 
   // STATE: each line may carry "state": {"flow": 1, "hot": 1, "spin": 0}; a value eases to the new level over

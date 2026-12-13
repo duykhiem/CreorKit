@@ -1,6 +1,6 @@
 # Prompt dùng chung: video giải thích 3D cel-shaded, dọc 9:16, lời đọc tiếng Việt, giữ chân người xem
 
-Phiên bản 1.8, 13/12/2026 (1.8: model chi tiết hơn bằng `kit/web/parts.js`, D.6; 1.7: dựng hình bằng Node, không cần trình duyệt; 1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
+Phiên bản 1.8, 13/12/2026 (1.8: model chi tiết hơn bằng `kit/web/parts.js`, D.6, và bóng tiếp xúc nhẹ, 5.2; 1.7: dựng hình bằng Node, không cần trình duyệt; 1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
 
 ## Cách dùng
 
@@ -101,6 +101,7 @@ Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nh
 | `fins(…)`, `vent(w,h,n,…)`, `repeat(hình,n,đặt,màu)` | Lá tản nhiệt, khe gió, chi tiết lặp (gộp thành 1 mesh để nhanh). |
 | `screw`, `gasket`, `barHandle`, `knob`, `foot`, `hinge` | Ốc, gioăng cửa, tay nắm, núm xoay, chân, bản lề. |
 | `sticker(w,tỉ_lệ,vẽ)`, `ratingPlate(w)` | Tem in phẳng vẽ bằng canvas; tem thông số chỉ có vạch màu, không chữ, không hãng. |
+| `contactShadow(rộng,sâu,{r,soft,strength})` | Bóng mờ dưới chân vật (5.2), đặt ở độ cao mặt đỡ + 1 mm. Một tấm phẳng, gần như không tốn thời gian dựng. |
 | `layeredWall(x0,x1,y0,y1,z0,z1,trục,hướng_ngoài,{skin,core,liner})`, `fade(nhóm,a)` | Vách 3 lớp: vỏ, bọt cách nhiệt, lòng nhựa. Khi cắt lớp, làm mờ vỏ và cả 3 lớp của vách phía máy quay. |
 
 **Công thức cho một vật:**
@@ -110,14 +111,16 @@ Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nh
 4. Ống luôn uốn cong ở góc (`pipe`), không gấp vuông; ống nhỏ hơn ống chính.
 5. Vách bị cắt dùng `layeredWall`; khi cắt lớp, cửa và vỏ mờ còn 0,13, phần bên trong cửa và lớp lõi của vách phía trước mờ hẳn (0) để không che.
 6. Lòng vật có đồ thật ở đúng tỉ lệ (với tủ lạnh: hộp sữa, lọ, bát, trứng, rau), nhưng không che bộ phận đang nói.
-7. Căn phòng có 2 đến 4 đồ bên cạnh (tủ bếp có khe cửa và tay nắm, ổ điện có dây, chậu cây) để có thước đo kích thước.
-8. Chạy `DETAIL=0 node ../../kit/render.mjs still …` và bản thường ở cùng giây, đặt cạnh nhau: bản thường phải đọc rõ hơn, không rối hơn.
+7. Mỗi vật đứng trên sàn hay mặt bàn có `contactShadow` ngay dưới, cỡ bằng chân đế.
+8. Căn phòng có 2 đến 4 đồ bên cạnh (tủ bếp có khe cửa và tay nắm, ổ điện có dây, chậu cây) để có thước đo kích thước.
+9. Chạy `DETAIL=0 node ../../kit/render.mjs still …` và bản thường ở cùng giây, đặt cạnh nhau: bản thường phải đọc rõ hơn, không rối hơn.
 
 **Danh sách kiểm chất lượng model (chấm trên 3 ảnh mẫu):**
 - Không còn hộp cạnh vuông ở vật chính, trừ sàn, tường, kính mỏng.
 - Ở cảnh toàn, thấy ít nhất 3 đường mực bên trong vật (khe cửa, gioăng, tay nắm…), không chỉ đường bao.
 - Mỗi bộ phận có nhãn có ít nhất 1 chi tiết riêng nhận ra được khi đứng một mình.
 - Ống không gấp góc vuông; giọt dòng chảy nằm trên ống, không lơ lửng.
+- Vật trên sàn và trên bàn có bóng tiếp xúc mờ, không viền cứng, không đổ dài.
 - Khi cắt lớp: thấy 3 lớp vách; không có mảng xám đục phủ lòng vật; viền trong suốt không chồng nhiều lớp.
 - Chi tiết nhỏ dưới 1,5 px không nhấp nháy khi máy đẩy (nếu có, phóng to hoặc bỏ).
 - Không chữ, logo hay hình dáng nhận ra được của hãng nào; tem chỉ có vạch màu.
@@ -369,7 +372,8 @@ Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm m�
 
 ### 5.2 Tô màu (shader)
 - Ánh sáng một hướng, vector hướng tới nguồn sáng (-0,55; 0,85; 0,65).
-- 2 tông: `lit = smoothstep(0,02; 0,10; dot(N, L))`. Mặt tối = màu gốc × (0,80; 0,81; 0,88). Không bóng đổ, không phản chiếu, không ánh kim.
+- 2 tông: `lit = smoothstep(0,02; 0,10; dot(N, L))`. Mặt tối = màu gốc × (0,80; 0,81; 0,88). Không bóng đổ tính theo đèn, không phản chiếu, không ánh kim.
+- Bóng tiếp xúc (thêm 13/12/2026): một mảng mờ màu #3B405A, độ đậm 0,28 đến 0,36, nhoè ra 3 đến 8 cm quanh chỗ vật chạm sàn hay mặt bàn, in phẳng ngay dưới vật (`M.contactShadow`). Chỉ cho vật đứng trên mặt phẳng: vật chính, tủ, chậu cây, đồ trên bàn. Không đổ dài theo hướng đèn.
 - Mặt hướng lên sáng thêm: màu × (0,96 + 0,06 × max(N.y, 0)).
 - Hoạ tiết chỉ bằng shader: gạch ô 15 cm, ronde tối hơn 14 %; sàn ván, đường kẻ tối hơn 10 %. Không dùng ảnh texture.
 - MSAA 4 mẫu.

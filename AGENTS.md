@@ -81,6 +81,7 @@ Rồi làm vật cho đẹp bằng `M` (`kit/web/parts.js`, `PROMPT.md` D.6); v�
 - `rbox` bo cạnh thay `box` cho mọi khối nhìn thấy (trừ sàn, tường); `pipe` uốn cong thay ống gấp vuông.
 - Mỗi chỗ ráp thật là một mảnh riêng có viền: khe cửa, gioăng (`gasket`), bản lề, tay nắm (`barHandle`), chân, ốc. Đó là nguồn đường mực bên trong vật.
 - Mỗi bộ phận có nhãn có 1 đến 3 chi tiết riêng (`fins`, `vent`, `helix`, `knob`…); bộ phận không được nói tới để đơn giản.
+- Mỗi vật đứng trên sàn hay mặt bàn có `contactShadow` ngay dưới (bóng mờ nhẹ, 5.2).
 - Vách bị cắt dùng `layeredWall` (vỏ, cách nhiệt, lòng); khi cắt lớp làm mờ hẳn lớp lõi và phần trong cửa phía máy quay.
 - Không chữ hay logo của hãng; tem chỉ có vạch màu (`ratingPlate`).
 - Kiểm: `DETAIL=0 node ../../kit/render.mjs still 20 thô.png` đặt cạnh ảnh thường cùng giây, rồi chấm danh sách kiểm ở D.6. Ghi `ms/frame` của một clip 3 giây; trên 1 s mỗi khung thì giảm chi tiết.

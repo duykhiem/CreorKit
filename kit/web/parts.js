@@ -255,3 +255,30 @@ export function layeredWall(x0, x1, y0, y1, z0, z1, axis, outerSign, { skin, cor
 export function fade(obj, a) {
   obj.traverse(o => { if (o.userData && o.userData.setAlpha && o.material && o.material.uniforms) o.userData.setAlpha(a); });
 }
+
+// ---------------------------------------------------------------- contact shadow (PROMPT.md 5.2)
+// A soft dark patch printed flat under an object where it meets the floor or a counter, so it sits on the surface
+// instead of floating. It is a texture on one quad, not a shadow map: no extra render pass, close to zero cost.
+// w, d = footprint in metres (x, z); r = corner radius (r = w / 2 for a round foot); soft = blur width beyond the
+// footprint. Put it at the surface height: contactShadow(0.6, 0.63).position.set(cx, 0.001, cz).
+const SHADOW_TINT = '#3b405a';
+export function contactShadow(w, d, { r = 0.02, soft = 0.06, strength = 0.32 } = {}) {
+  if (!DETAIL) return new THREE.Group();
+  const W = w + 2 * soft, D = d + 2 * soft, px = 256, ph = Math.max(16, Math.round(px * D / W));
+  const cv = canvas2d(px, ph), c = cv.getContext('2d'), img = c.createImageData(px, ph);
+  const hw = w / 2, hd = d / 2, rr = Math.min(r, hw, hd);
+  for (let j = 0; j < ph; j++) for (let i = 0; i < px; i++) {
+    const x = ((i + 0.5) / px - 0.5) * W, z = ((j + 0.5) / ph - 0.5) * D;
+    const qx = Math.abs(x) - (hw - rr), qz = Math.abs(z) - (hd - rr);
+    const sd = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rr;   // <0 inside
+    let t = Math.min(1, Math.max(0, (sd + soft * 0.35) / (soft * 1.35))); t = t * t * (3 - 2 * t);
+    const k = (j * px + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.round(255 * (1 - t)); img.data[k + 3] = 255;   // alphaMap reads green
+  }
+  c.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({
+    color: SHADOW_TINT, alphaMap: tex, transparent: true, opacity: strength, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.userData.isShadow = true;
+  return m;
+}
