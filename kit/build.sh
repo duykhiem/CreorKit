@@ -1,17 +1,19 @@
 #!/bin/sh
-# Creor Studio: rebuild one reel: timeline -> Three.js picture (JOBS Chromium processes) -> music/SFX mix -> MP4.
+# Creor Studio: rebuild one reel: timeline -> Three.js picture (JOBS Node processes, no browser) -> music/SFX mix -> MP4.
 # Run from the video's folder (videos/<slug>/). It holds script.json, voice/<id>.wav + voice/dur.json and scene.js
 # (start from kit/scene_template.js, or make the folder with tools/new_video.py). The kit can live anywhere:
 # this script finds it from its own path, so from videos/<slug>/ you run:
-#   sh ../../kit/build.sh output.mp4            add GPU=1 to use the graphics card (PROMPT.md D.4), JOBS=n for n processes
+#   sh ../../kit/build.sh output.mp4            JOBS=n for n processes; GPU=1 for the graphics card;
+#                                               BROWSER=1 for the optional Chromium renderer (PROMPT.md D.4)
 set -e
 KIT=$(cd "$(dirname "$0")" && pwd)
 OUT=${1:-video.mp4}
-JOBS=${JOBS:-4}
+JOBS=${JOBS:-1}
 FLAG=""; [ "${GPU:-0}" = "1" ] && FLAG="--gpu"
+[ "${BROWSER:-0}" = "1" ] && FLAG="$FLAG --browser"
 PY=$(command -v python3 || command -v python || command -v py)
 [ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
-[ -d "$KIT/node_modules/three" ] || { echo "run: cd $KIT && npm install && npx playwright-core install chromium"; exit 1; }
+[ -d "$KIT/node_modules/three" ] || { echo "run: cd $KIT && npm install"; exit 1; }
 [ -f scene.js ] || { echo "scene.js missing in $(pwd): copy $KIT/scene_template.js to scene.js"; exit 1; }
 $PY "$KIT/timeline.py"
 NF=$($PY -c "import json,math;d=json.load(open('timeline.json',encoding='utf-8'));print(math.ceil(d['duration']*d['fps']))")

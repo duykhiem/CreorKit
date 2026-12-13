@@ -1,6 +1,6 @@
 # Prompt dùng chung: video giải thích 3D cel-shaded, dọc 9:16, lời đọc tiếng Việt, giữ chân người xem
 
-Phiên bản 1.6, 13/12/2026 (1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
+Phiên bản 1.7, 13/12/2026 (1.7: dựng hình bằng Node, không cần trình duyệt; 1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
 
 ## Cách dùng
 
@@ -15,17 +15,17 @@ Phiên bản 1.6, 13/12/2026 (1.2: sửa sau 2 lần thử, xem cuối mỗi fil
 
 ## D. Dựng hình 3D bằng Three.js: công cụ và quy trình
 
-Prompt này **không tự dựng hình**. AI viết kịch bản và các bảng. Hình 3D dựng bằng **Three.js**, chạy trong trình duyệt Chromium không mở cửa sổ (headless), điều khiển bằng Playwright. Mỗi khung được vẽ ở đúng giây t = khung / 30, rồi đưa thẳng vào ffmpeg. Toàn bộ mã nằm trong thư mục **`kit/`** của repo này. AI khác chỉ cần clone repo; thiếu `kit/` thì nó chỉ làm được phần chữ.
+Prompt này **không tự dựng hình**. AI viết kịch bản và các bảng. Hình 3D dựng bằng **Three.js**, chạy thẳng trong Node.js qua thư viện `gl` (headless-gl: WebGL 2 không cần trình duyệt, không cần màn hình). Trên Linux không có card nó vẽ bằng CPU (SwiftShader, đi kèm gói npm). Mỗi khung được vẽ ở đúng giây t = khung / 30, rồi đưa thẳng vào ffmpeg. Toàn bộ mã nằm trong thư mục **`kit/`** của repo này. AI khác chỉ cần clone repo; thiếu `kit/` thì nó chỉ làm được phần chữ.
 
-> **Đã dựng thử (13/12/2026), trên CPU.** Chromium headless với SwiftShader, three 0.187.0, cảnh mẫu `kit/scene_template.js` với kịch bản tủ lạnh và tên kênh thử (ảnh: `docs/samples/`). Kết quả: ra ảnh 1080×1920 đúng màu hex (mặt sáng = mã hex × 0,96 theo 5.2), viền mực #292B36 dày khoảng 3 px, font Be Vietnam Pro có dấu đủ, tên kênh in trên bảng điều khiển đọc được ở cảnh toàn, khung cuối trùng góc máy khung đầu, một đoạn 60 khung ra MP4 H.264 1080×1920 30 fps. Tốc độ khoảng 0,25 s mỗi khung cho một tiến trình, nên video 95 s mất khoảng 12 phút với 1 tiến trình. Chưa thử: chế độ `--gpu` trên Windows, dựng trọn một video, ghép giọng đọc thật. Lần đầu dùng với vật mới vẫn phải xuất 3 ảnh mẫu (bước 5 ở D.2) và so với phần 5.
+> **Đã dựng thử (13/12/2026), trên CPU, không có trình duyệt.** Node 22, `gl` 10.0.0-rc.2 (SwiftShader), three 0.187.0, cảnh mẫu `kit/scene_template.js` với kịch bản tủ lạnh và tên kênh thử. Kết quả: ảnh 1080×1920 trùng 99 % điểm ảnh với ảnh mẫu cũ dựng bằng Chromium (`docs/samples/khung-0.png`; phần khác chỉ ở mép chữ), đúng màu hex, viền mực #292B36 khoảng 3 px, font Be Vietnam Pro có dấu đủ, tên kênh in trên bảng điều khiển. Tốc độ khoảng 0,09 s mỗi khung cho một tiến trình trên máy cloud 4 nhân (clip 3 giây mất 9 giây). Cả hình của video 95 s (2 854 khung) mất 6 phút với `JOBS=2`; chia nhiều tiến trình không nhanh hơn vì một tiến trình đã dùng nhiều nhân. Chưa thử: `--gpu` trên Windows (Direct3D 11) và macOS, ghép giọng đọc thật. Lần đầu dùng với vật mới vẫn phải xuất 3 ảnh mẫu (bước 5 ở D.2) và so với phần 5.
 
 ### D.1 Mỗi cách dùng làm được tới đâu
 
 | Bạn có gì | Làm được | Không làm được |
 |---|---|---|
 | AI chỉ chat (ChatGPT, Gemini, Claude trên web không có công cụ) | Phần 0 đến 9: FACTS.md, kịch bản, `script.json`, bảng nhịp, danh sách cảnh, chữ trên hình, tiếng động. Có thể viết thử `scene.js` cho vật mới theo D.3. | Không đọc lời, không dựng hình, không xuất MP4. Mã nó viết chưa ai chạy, bạn phải chạy trên máy mình. |
-| Máy có Node.js 20 trở lên, ffmpeg, Python 3 | Toàn bộ, bằng `kit/`. | Không có card đồ hoạ thì Chromium vẽ bằng CPU (SwiftShader): chạy được, khoảng 0,25 s mỗi khung cho một tiến trình (đo trên máy cloud). |
-| Máy Windows có card NVIDIA (ví dụ GTX 1070 Ti) | Toàn bộ, thêm `--gpu` để vẽ bằng card qua Direct3D 11. | Tốc độ trên card chưa đo. `build.sh` cần Git Bash. |
+| Máy có Node.js 22 trở lên, ffmpeg, Python 3 (kể cả máy cloud chặn tải trình duyệt) | Toàn bộ, bằng `kit/`. Không cần Chromium. | Không có card đồ hoạ thì vẽ bằng CPU (SwiftShader): khoảng 0,09 s mỗi khung trên máy cloud 4 nhân. |
+| Máy Windows có card NVIDIA (ví dụ GTX 1070 Ti) | Toàn bộ, thêm `--gpu` để vẽ bằng card qua Direct3D 11. | Chưa thử trên Windows. `build.sh` cần Git Bash. |
 
 ### D.2 Quy trình
 
@@ -38,20 +38,21 @@ Mỗi video một thư mục `videos/<slug>/`, tạo bằng `python3 tools/new_v
 | 3. Cảnh 3D | sửa `scene.js` (đã chép sẵn từ `kit/scene_template.js`), thay phần `OBJECT` (D.3) | Căn phòng, vật, dòng chảy, các góc máy |
 | 4. Kiểm máy | `node ../../kit/render.mjs check` (thêm `--gpu` nếu dùng card) | In tên bộ vẽ WebGL, font đã nạp chưa, số câu, độ dài |
 | 5. Ảnh mẫu | `node ../../kit/render.mjs still 0 khung0.png`, thêm một cận cảnh và một cảnh cắt lớp, ví dụ `still 20 khung1.png` | 3 ảnh PNG gửi duyệt trước khi dựng cả video |
-| 6. Dựng, trộn, ghép | `sh ../../kit/build.sh ten-video.mp4` (card đồ hoạ: `GPU=1 sh ../../kit/build.sh ten-video.mp4`) | 4 tiến trình Chromium dựng song song, ghép, trộn nhạc và tiếng động (`kit/mix.py`), xuất MP4 |
+| 6. Dựng, trộn, ghép | `sh ../../kit/build.sh ten-video.mp4` (card đồ hoạ: `GPU=1 sh ../../kit/build.sh ten-video.mp4`) | Dựng hình bằng Node (mặc định 1 tiến trình, đổi bằng `JOBS=n`), ghép, trộn nhạc và tiếng động (`kit/mix.py`), xuất MP4 |
 
 Các file trong `kit/`:
 
 | File | Việc |
 |---|---|
-| `web/index.html` | Trang 1080×1920. Nạp font Be Vietnam Pro và three từ `kit/node_modules` qua import map, không dùng CDN. |
-| `web/main.js` | Tạo `WebGLRenderer` (MSAA, giữ nguyên mã hex vì tắt `ColorManagement` và xuất `LinearSRGBColorSpace`). Gọi `scene.js`, đặt máy quay, vẽ 3D, rồi vẽ chữ lên cùng một canvas. Mở hàm `window.renderFrame(t)` trả về PNG của khung ở giây t. Không có đồng hồ, không có vòng lặp hoạt hình, nên chạy lại bao nhiêu lần cũng ra đúng các khung đó. |
+| `render.mjs` | Bộ dựng mặc định, không cần trình duyệt. Tạo WebGL 2 bằng `gl` (headless-gl), vẽ 3D vào render target MSAA 4×, đọc điểm ảnh, rồi vẽ chữ bằng `@napi-rs/canvas` với cùng `web/overlay.js` và cùng file font. Đẩy khung vào ffmpeg (H.264, CRF 18, yuv420p). Lệnh: `check`, `still <giây> <file.png>`, `video <file.mp4> [khung đầu] [khung cuối]`; cờ `--gpu`, `--cpu`, `--backend=…`, `--browser`. |
+| `web/index.html` | Chỉ cho cách dựng bằng trình duyệt (`--browser`). Trang 1080×1920, nạp font và three từ `kit/node_modules` qua import map, không dùng CDN. |
+| `web/main.js` | Chỉ cho cách dựng bằng trình duyệt; `render.mjs` làm đúng các bước này trong Node. Tạo `WebGLRenderer` (MSAA, giữ nguyên mã hex vì tắt `ColorManagement` và xuất `LinearSRGBColorSpace`). Gọi `scene.js`, đặt máy quay, vẽ 3D, rồi vẽ chữ lên cùng một canvas. Mở hàm `window.renderFrame(t)` trả về PNG của khung ở giây t. Không có đồng hồ, không có vòng lặp hoạt hình, nên chạy lại bao nhiêu lần cũng ra đúng các khung đó. |
 | `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`. |
 | `web/camera.js` | Gán cảnh toàn, trung, cận hoặc thấp cho từng câu, đẩy máy chậm 8% và xoay nhẹ trong câu, cắt thẳng khi đổi cảnh. Câu cuối về đúng góc khung đầu để video lặp liền. |
-| `web/overlay.js` | Vẽ chữ bằng Canvas 2D trong cùng trang: tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
+| `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
 | `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. |
-| `render.mjs` | Mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung, đẩy PNG vào ffmpeg (H.264, CRF 18, yuv420p). Lệnh: `check`, `still <giây> <file.png>`, `video <file.mp4> [khung đầu] [khung cuối]`, thêm `--gpu` hoặc `--headed`. |
-| `build.sh` | Chia video làm 4 đoạn theo khung (đổi bằng `JOBS=n`), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
+| `render-browser.mjs` | Cách dựng phụ, tuỳ chọn: mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung. Gọi qua `render.mjs --browser`, thêm `--gpu` hoặc `--headed`. Chỉ dùng trên máy đã cho phép có Chromium. |
+| `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 1), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
 | `timeline.py`, `mix.py`, `tts_vieneu.py` | Python, chỉ lo thời gian, nhạc và tiếng động (7.2), giọng đọc (7.1). Không vẽ gì. |
 
 ### D.3 Dựng một vật mới bằng khối có sẵn của Three.js
@@ -81,23 +82,22 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
 **Chung cho mọi máy:**
 ```sh
 cd kit
-npm install                                   # three 0.187.0, playwright-core 1.66.0, @fontsource/be-vietnam-pro 5.3.1
-npx playwright-core install chromium          # tải Chromium từ cdn.playwright.dev (khoảng 150 MB)
+npm install                                   # three 0.187.0, gl 10.0.0-rc.2, @napi-rs/canvas 1.2.1, @fontsource/be-vietnam-pro 5.3.1
 cd ..
 pip install numpy soundfile soxr               # cho kit/mix.py
 ```
-- Cần mở mạng tới registry.npmjs.org và cdn.playwright.dev. Chromium tải về một lần, dùng chung cho mọi video.
-- Cần ffmpeg, và Python 3 với `numpy`, `soundfile`, `soxr` cho `mix.py` (`timeline.py` không cần gói nào).
-- Muốn dùng Chrome đã có trên máy thay vì tải Chromium: đặt biến `CHROME_PATH` trỏ tới file chạy của Chrome.
-- Nếu môi trường đặt biến `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hoặc `PLAYWRIGHT_DOWNLOAD_HOST` để chặn tải trình duyệt (một số máy cloud làm vậy), hỏi chủ máy trước. Được đồng ý thì chỉ bỏ hai biến đó cho đúng lệnh tải: `env -u PLAYWRIGHT_DOWNLOAD_HOST -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD npx playwright-core install chromium`. Không tìm đường khác để vượt chặn.
+- Cần Node.js 22 trở lên, ffmpeg, và Python 3 với `numpy`, `soundfile`, `soxr` cho `mix.py` (`timeline.py` không cần gói nào).
+- Không tải trình duyệt nào. `npm install` lấy gói từ registry.npmjs.org; gói `gl` tải thêm file đã biên dịch sẵn cho máy của bạn từ trang phát hành của nó trên GitHub. Không đổi hay bỏ biến môi trường nào để cài.
+- **Nếu một bước cài bị chặn** (bộ kiểm tra an toàn của phiên AI từ chối, proxy không cho tải, quản trị máy cấm): dừng lại, báo người dùng đúng lệnh bị chặn và thông báo lỗi. Không thử đường khác để lấy cùng thứ đó: không đổi nguồn tải, không đổi hay bỏ biến môi trường, không cài trình duyệt bằng apt hay cách khác, không chép file chạy vào repo.
+- Cách dựng bằng Chromium (`render.mjs --browser`) chỉ là tuỳ chọn, cho máy của bạn đã cho phép có Chromium: thêm `npx playwright-core install chromium` (khoảng 150 MB), hoặc đặt `CHROME_PATH` trỏ tới Chrome có sẵn. Nếu máy đặt `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hay `PLAYWRIGHT_DOWNLOAD_HOST`, đó là chủ máy chặn trình duyệt: dùng cách mặc định, đừng gỡ hai biến đó.
 
 **CPU hay card đồ hoạ:**
-- Mặc định `render.mjs` vẽ bằng CPU qua SwiftShader (`--use-angle=swiftshader`). Chạy trên mọi máy, kể cả máy chủ cloud không có card, nhưng chậm.
-- Thêm `--gpu` (hoặc `GPU=1` cho `build.sh`) để vẽ bằng card. Trên Windows nó dùng Direct3D 11 (`--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`) và bản Chromium đầy đủ. Chạy `node ../../kit/render.mjs check --gpu` (từ thư mục video) trước: dòng `renderer` phải có chữ NVIDIA (ví dụ "NVIDIA GeForce GTX 1070 Ti"). Nếu nó vẫn ghi SwiftShader, thử thêm `--headed` (mở cửa sổ thật), hoặc tự đặt cờ bằng biến `CREOR_GL_ARGS`.
-- Hai cách cho ra cùng hình; chỉ khác tốc độ. Nếu thấy khác màu hay khác viền giữa hai cách, đó là lỗi cần báo.
+- Mặc định `render.mjs` chọn tự động (`--backend=auto`): trên Linux không có màn hình nó vẽ bằng CPU qua SwiftShader. Chạy được trên mọi máy, kể cả máy cloud không có card, nhưng chậm hơn card.
+- Thêm `--gpu` (hoặc `GPU=1` cho `build.sh`) để dùng card: Windows dùng Direct3D 11, macOS dùng Metal, Linux có màn hình dùng OpenGL. Có thể chọn thẳng bằng `--backend=d3d11|metal|opengl|swiftshader` hoặc biến `HEADLESS_GL_BACKEND`. Chạy `node ../../kit/render.mjs check --gpu` (từ thư mục video) trước: dòng `renderer` phải có tên card (ví dụ "NVIDIA GeForce GTX 1070 Ti"). Nếu vẫn ghi SwiftShader, thử `--backend=d3d11`; vẫn không được thì dùng cách dựng bằng trình duyệt `--browser --gpu` (thêm `--headed` nếu driver cần cửa sổ thật).
+- CPU hay card, Node hay trình duyệt đều cho ra cùng hình; chỉ khác tốc độ. Nếu thấy khác màu hay khác viền giữa hai cách, đó là lỗi cần báo.
 
 **Windows** (chưa thử trong bộ này):
-- Cài Node.js 20 trở lên, Python 3.11 trở lên, ffmpeg (`winget install Gyan.FFmpeg`), Git for Windows (để có Git Bash).
+- Cài Node.js 22 trở lên, Python 3.11 trở lên, ffmpeg (`winget install Gyan.FFmpeg`), Git for Windows (để có Git Bash).
 - `pip install numpy soundfile soxr`, rồi làm các bước "Chung cho mọi máy" ở trên.
 - Chạy `build.sh` trong Git Bash. Nếu `python3` không có, `build.sh` tự dùng `python`.
 
@@ -527,7 +527,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 5. Cài đặt (D.4), chạy `node ../../kit/render.mjs check` (thêm `--gpu` nếu có card). Đọc lời bằng `python3 ../../kit/tts_vieneu.py script.json voice`, chạy lại `python3 ../../tools/estimate.py script.json --dur voice/dur.json` với độ dài thật, rồi `python3 ../../kit/timeline.py`.
 6. Sửa `scene.js` trong thư mục video (đã chép từ `kit/scene_template.js`), thay phần `OBJECT` theo D.3. Chỉ dùng Three.js; không đổi sang công cụ 3D khác. Không sửa `kit/web/toon.js` và `kit/web/overlay.js` cho riêng một video; cần thành phần chữ mới thì thêm vào `overlay.js` và ghi vào phần 6 để cả bộ dùng chung.
 7. Xuất 3 ảnh tĩnh bằng `node ../../kit/render.mjs still <giây> <file.png>` (khung 0, một cận cảnh, một cảnh rộng cắt lớp), gửi duyệt, chờ đồng ý rồi mới render cả video.
-8. `sh ../../kit/build.sh ten-video.mp4` (thêm `GPU=1` phía trước nếu có card): dựng 4 tiến trình Chromium song song, trộn tiếng (`kit/mix.py`), ghép MP4. Chạy phần 9.3, báo kết quả kèm các mục chưa kiểm được.
+8. `sh ../../kit/build.sh ten-video.mp4` (thêm `GPU=1` phía trước nếu có card): dựng hình bằng Node, trộn tiếng (`kit/mix.py`), ghép MP4. Chạy phần 9.3, báo kết quả kèm các mục chưa kiểm được.
 
 ### 10.2 Mẫu script.json
 `kit/timeline.py` đọc `id`, `scene`, `text`, `hold`, cùng `title`, `end_note` và `channel` (tên kênh in trên vật, 5.8); lời bắt đầu ở 0,4 s. `scene.js` (từ `kit/scene_template.js`) và `kit/web/camera.js` đọc thêm `beat`, `shot` và `state`. `kit/web/overlay.js` đọc `onscreen`, `kit/mix.py` đọc `onscreen`, `device` và `sfx`.
@@ -569,7 +569,7 @@ Trường thêm, không bắt buộc:
 Mục `title` chỉ đặt ở câu 1. Trong `end_note`, dùng `|` nếu muốn tự chia 2 dòng; không có `|` thì mã tự ngắt dòng.
 
 ### 10.3 Công cụ và cài đặt
-Xem phần D: quy trình (D.2), dựng vật mới (D.3), cài đặt, CPU hay card đồ hoạ, và giọng đọc (D.4). Nếu máy chặn tải Chromium bằng biến môi trường, làm theo D.4: hỏi chủ máy, không tìm đường khác. Bộ mã Three.js đã dựng thử ảnh tĩnh và một đoạn ngắn trên CPU; với vật mới vẫn phải xuất 3 ảnh mẫu và so với phần 5 trước khi dựng cả video.
+Xem phần D: quy trình (D.2), dựng vật mới (D.3), cài đặt, CPU hay card đồ hoạ, và giọng đọc (D.4). Bộ dựng mặc định không cần trình duyệt. Nếu một bước cài bị chặn, dừng và báo người dùng đúng bước bị chặn (D.4); không tìm đường khác. Bộ mã Three.js đã dựng thử ảnh tĩnh và cả hình một video 95 s trên CPU; với vật mới vẫn phải xuất 3 ảnh mẫu và so với phần 5 trước khi dựng cả video.
 
 ---
 

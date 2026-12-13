@@ -2,7 +2,7 @@
 // Two tones with smoothstep(0.02, 0.10, N·L),
 // shadow = base × (0.80, 0.81, 0.88), a touch brighter on up-facing planes, shader-only tile/plank patterns.
 // Outline = inverted hull: a back-face copy pushed out along a welded normal by a fixed number of SCREEN pixels.
-// Colours are raw sRGB hex values: main.js turns colour management off and outputs without conversion,
+// Colours are raw sRGB hex values: render.mjs (and web/main.js) turn colour management off and outputs without conversion,
 // so a #F0955A part renders as exactly #F0955A on its lit side.
 import * as THREE from 'three';
 
@@ -10,6 +10,10 @@ export const VIEWPORT = new THREE.Vector2(1080, 1920);   // drawing-buffer size,
 export const LIGHT = new THREE.Vector3(-0.55, 0.85, 0.65); // direction TO the light, world space (Y up)
 export const OUTLINE_INK = '#292b36';
 export const OL = { body: 2.6, part: 2.2, fine: 1.3 };     // × 1.35 = 3.5 px, 3.0 px, 1.8 px
+// 2D canvas maker for text textures (nameplate). The browser page uses <canvas>; the Node renderer
+// (render.mjs) swaps in @napi-rs/canvas with setCanvasFactory, so the same scene code runs in both.
+let makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+export function setCanvasFactory(f) { makeCanvas = f; }
 export function hx(s) {
   s = s.replace('#', '');
   return new THREE.Vector3(parseInt(s.slice(0, 2), 16) / 255, parseInt(s.slice(2, 4), 16) / 255, parseInt(s.slice(4, 6), 16) / 255);
@@ -151,10 +155,10 @@ void main(){
 const NVS = VS.replace('varying vec3 v_l;', 'varying vec3 v_l; varying vec2 v_uv;').replace('v_l = position;', 'v_l = position; v_uv = uv;');
 export function nameplate(text, width, { ink = '#3b3f4d', plate = null, prefix = '', weight = 800, alpha = 1, maxHeight = Infinity } = {}) {
   const label = (prefix + (text || '')).trim();
-  const W = 1024, pad = plate ? 70 : 12, cv = document.createElement('canvas'), c = cv.getContext('2d');
-  let size = 220; c.font = `${weight} ${size}px "Be Vietnam Pro"`;
-  size = Math.min(size, size * (W - 2 * pad) / Math.max(1, c.measureText(label).width));
-  const H = Math.ceil(size * 1.55 + (plate ? 60 : 0)); cv.width = W; cv.height = H;
+  const W = 1024, pad = plate ? 70 : 12, m0 = makeCanvas(16, 16).getContext('2d');
+  let size = 220; m0.font = `${weight} ${size}px "Be Vietnam Pro"`;
+  size = Math.min(size, size * (W - 2 * pad) / Math.max(1, m0.measureText(label).width));
+  const H = Math.ceil(size * 1.55 + (plate ? 60 : 0)), cv = makeCanvas(W, H), c = cv.getContext('2d');
   if (plate) {                                                    // rounded badge
     const r = H * 0.28; c.fillStyle = plate; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, r); c.fill();
     c.lineWidth = 8; c.strokeStyle = OUTLINE_INK; c.stroke();

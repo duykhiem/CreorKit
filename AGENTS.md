@@ -20,6 +20,7 @@ Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Ngườ
 - **Không đăng, không gửi file ra ngoài, không commit hay push** video, giọng đọc, model hay kịch bản của người dùng vào repo này trừ khi người dùng bảo. `videos/` đã nằm trong `.gitignore`.
 - **Không chép** logo, tên kênh, watermark, nhạc, hình, cảnh quay hay kịch bản của kênh khác; không nhãn hiệu hãng trên vật (phần 8).
 - Cài phần mềm, tải model, hay dùng dịch vụ trả phí trên máy người dùng: hỏi trước nếu môi trường của bạn yêu cầu.
+- **Bước cài bị chặn thì dừng và báo.** Nếu bộ kiểm tra an toàn của bạn, proxy hay quản trị máy từ chối một lệnh cài hay tải, dừng lại và báo người dùng đúng lệnh bị chặn kèm thông báo lỗi. Không thử đường khác để lấy cùng thứ đó: không đổi nguồn tải, không đổi hay bỏ biến môi trường (ví dụ `PLAYWRIGHT_*`), không cài trình duyệt bằng apt hay cách khác, không chép file chạy vào repo.
 
 ## Các bước
 
@@ -28,16 +29,18 @@ Chạy ở gốc repo trừ khi ghi khác. Trên Windows dùng `py -3` thay `pyt
 ### 0. Kiểm máy và cài (một lần cho mỗi máy)
 
 ```sh
-node -v            # cần 20 trở lên
+node -v            # cần 22 trở lên
 ffmpeg -version    # cần có trong PATH
 python3 --version  # 3.10 trở lên
-cd kit && npm install && npx playwright-core install chromium && cd ..
+cd kit && npm install && cd ..   # three, gl (WebGL 2 không cần trình duyệt), @napi-rs/canvas, font
 pip install numpy soundfile soxr
 ```
 
+Bộ dựng mặc định (`kit/render.mjs`) chạy Three.js thẳng trong Node, **không cần tải Chromium** và không cần đổi biến môi trường nào. Trên máy không có card nó vẽ bằng CPU (SwiftShader).
+
 Giọng đọc (tuỳ chọn nhưng nên có): xem `PROMPT.md` D.4, rồi `python3 tools/setup_voice.py`. Nếu không tải được model, vẫn dựng được bản nháp không lời (thời gian ước lượng 4,5 tiếng/giây) và báo người dùng.
 
-Nếu máy chặn tải Chromium bằng `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hay `PLAYWRIGHT_DOWNLOAD_HOST`, làm theo D.4 (hỏi chủ máy, chỉ bỏ hai biến đó cho đúng lệnh tải).
+Cách dựng bằng Chromium (`render.mjs --browser`) chỉ là tuỳ chọn cho máy đã có hoặc đã cho phép Chromium (ví dụ máy Windows của người dùng với `--browser --gpu`). Không cần nó để làm video. Nếu máy đặt `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hay `PLAYWRIGHT_DOWNLOAD_HOST`, đó là chủ máy chặn trình duyệt: dùng cách mặc định, không gỡ hai biến đó.
 
 ### 1. Nhận chủ đề
 
@@ -91,7 +94,7 @@ sh ../../kit/build.sh ten-video.mp4              # GPU=1 sh ../../kit/build.sh �
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration ten-video.mp4
 ```
 
-Trên CPU khoảng 0,25 s mỗi khung cho một tiến trình (90 s video ≈ 2 700 khung).
+Trên CPU (không card) khoảng 0,1 s mỗi khung; 90 s video ≈ 2 700 khung, tức vài phút. Một tiến trình đã dùng nhiều nhân, nên `JOBS` lớn hơn thường không nhanh hơn.
 
 ### 8. Kiểm tra và giao
 
@@ -106,7 +109,7 @@ Làm phần 0 đến 9 của `PROMPT.md` và `script.json`, có thể viết nh�
 | Đường dẫn | Là gì |
 |---|---|
 | `PROMPT.md` | Prompt và toàn bộ luật (tiếng Việt) |
-| `kit/` | Bộ dựng: `render.mjs` (Playwright + Chromium headless), `build.sh`, `web/` (Three.js: `toon.js`, `camera.js`, `overlay.js`, `main.js`), `scene_template.js`, `timeline.py`, `mix.py`, `tts_vieneu.py` |
+| `kit/` | Bộ dựng: `render.mjs` (Node + headless-gl, không trình duyệt), `render-browser.mjs` (tuỳ chọn, Playwright + Chromium), `build.sh`, `web/` (Three.js: `toon.js`, `camera.js`, `overlay.js`; `main.js` và `index.html` chỉ cho cách dùng trình duyệt), `scene_template.js`, `timeline.py`, `mix.py`, `tts_vieneu.py` |
 | `tools/` | `new_video.py` (tạo thư mục video), `estimate.py` (kiểm nhịp), `tables.py` (in bảng), `setup_voice.py` (tải model giọng) |
 | `examples/` | 2 ví dụ hoàn chỉnh ở mức kịch bản |
 | `docs/samples/` | Ảnh dựng thử bằng `kit/` |

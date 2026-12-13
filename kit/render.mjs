@@ -1,88 +1,134 @@
 #!/usr/bin/env node
-// Creor Studio — drive headless Chromium (Playwright) to render the Three.js page frame by frame.
-// Run from the video's folder (videos/<slug>/: script.json, timeline.json, scene.js); the kit is found from this file's path:
-//   node ../../kit/render.mjs check                       GPU/CPU renderer in use, fonts loaded, timeline read
+// Creor Studio: render the Three.js scene frame by frame in Node, with no browser.
+// WebGL 2 comes from headless-gl (npm "gl", ANGLE): SwiftShader on the CPU on Linux (no X server, no GPU),
+// Direct3D 11 on Windows, Metal on macOS. Text on screen is drawn with @napi-rs/canvas (Skia) using the same
+// web/overlay.js code as the browser page, and the same Be Vietnam Pro files from @fontsource.
+//
+// Run from the video's folder (videos/<slug>/: script.json, timeline.json, scene.js); the kit is found from this file:
+//   node ../../kit/render.mjs check                       WebGL renderer, fonts, timeline, channel name
 //   node ../../kit/render.mjs still 12.5 khung.png        one PNG at t = 12.5 s
 //   node ../../kit/render.mjs video out.mp4 [F0 F1]       frames F0..F1-1 (default: all) piped to ffmpeg, H.264
-// Flags: --gpu       use the real graphics card (Windows: Direct3D 11 through ANGLE; see PROMPT.md D.4)
-//        --headed    show a browser window (some GPU drivers only work with a window)
-// Env:   CHROME_PATH to use another Chromium/Chrome build; CREOR_GL_ARGS to replace the GPU flags.
+// Flags: --backend=auto|swiftshader|opengl|d3d11|metal   (default auto; env HEADLESS_GL_BACKEND does the same)
+//        --gpu       same as --backend=auto (on Windows that is Direct3D 11 on the graphics card)
+//        --cpu       same as --backend=swiftshader
+//        --browser   use the older Playwright + Chromium renderer instead (render-browser.mjs; needs a Chromium download)
 // Time is never read from a clock: frame f is drawn at t = f / 30, so every run gives the same frames.
-import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 
-const KIT = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = process.cwd();
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter(a => a.startsWith('--')));
+if (flags.has('--browser')) { await import('./render-browser.mjs'); }
+else {
+const KIT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = process.cwd();
 const [mode, ...rest] = argv.filter(a => !a.startsWith('--'));
-if (!['check', 'still', 'video'].includes(mode)) { console.error('usage: node ../../kit/render.mjs check | still <t> <out.png> | video <out.mp4> [F0 F1] [--gpu] [--headed]'); process.exit(2); }
+if (!['check', 'still', 'video'].includes(mode)) {
+  console.error('usage: node ../../kit/render.mjs check | still <t> <out.png> | video <out.mp4> [F0 F1] [--backend=…|--gpu|--cpu|--browser]');
+  process.exit(2);
+}
+for (const f of ['timeline.json', 'scene.js']) if (!fs.existsSync(path.join(ROOT, f))) {
+  console.error(`${f} missing in ${ROOT}: run python3 ../../kit/timeline.py, and copy ../../kit/scene_template.js to scene.js`);
+  process.exit(1);
+}
+let gl, napi;
+try { gl = await import('gl'); napi = await import('@napi-rs/canvas'); }
+catch (e) { console.error('missing packages: cd to the kit folder and run npm install\n' + e.message); process.exit(1); }
+const THREE = await import('three');
+const K = await import('./web/toon.js');
+const UI = await import('./web/overlay.js');
+const { cameraAt, shotList } = await import('./web/camera.js');
 
-// ---------------- tiny static server: /kit/... from the kit folder, everything else from the video folder
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
-               '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
-  const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const base = u.startsWith('/kit/') ? KIT : ROOT, rel = u.startsWith('/kit/') ? u.slice(5) : u.slice(1);
-  const f = path.resolve(base, rel);
-  if (!f.startsWith(path.resolve(base)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  fs.createReadStream(f).pipe(res);
-});
-server.listen(0, '127.0.0.1'); await once(server, 'listening');
-const port = server.address().port;
+// ---------------- fonts: the same @fontsource files the browser page loads (Vietnamese, Latin, Latin-ext subsets)
+const FD = path.join(KIT, 'node_modules', '@fontsource', 'be-vietnam-pro', 'files');
+for (const w of [600, 800]) for (const sub of ['vietnamese', 'latin-ext', 'latin']) {
+  const f = path.join(FD, `be-vietnam-pro-${sub}-${w}-normal.woff2`);
+  if (fs.existsSync(f)) napi.GlobalFonts.registerFromPath(f, 'Be Vietnam Pro');
+}
+const fontsOk = napi.GlobalFonts.has('Be Vietnam Pro');
+K.setCanvasFactory((w, h) => napi.createCanvas(w, h));
 
-// ---------------- browser
-const CPU_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const GPU_ARGS = process.platform === 'win32'
-  ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization']
-  : ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist'];
-const glArgs = process.env.CREOR_GL_ARGS ? process.env.CREOR_GL_ARGS.split(' ') : flags.has('--gpu') ? GPU_ARGS : CPU_ARGS;
-const browser = await chromium.launch({
-  headless: !flags.has('--headed'),
-  channel: flags.has('--gpu') ? 'chromium' : undefined,     // full Chromium (new headless) keeps GPU access
-  executablePath: process.env.CHROME_PATH || undefined,
-  args: glArgs,
-});
-const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-page.on('pageerror', e => console.error('page error:', e.message));
-page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/kit/web/index.html`);
-await page.waitForFunction(() => window.READY || window.ERROR, null, { timeout: 180000 });
-const err = await page.evaluate(() => window.ERROR);
-if (err) { console.error(err); await browser.close(); server.close(); process.exit(1); }
-
-const frameAt = async t => Buffer.from((await page.evaluate(t => window.renderFrame(t), t)).split(',')[1], 'base64');
+// ---------------- timeline and the video's own scene.js (read as source, so it needs no package.json next to it)
 const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
+const src = fs.readFileSync(path.join(ROOT, 'scene.js'), 'utf8');
+const S = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);
+
+// ---------------- WebGL 2 without a browser
+let backend = (argv.find(a => a.startsWith('--backend=')) || '').split('=')[1];
+if (!backend && flags.has('--cpu')) backend = 'swiftshader';
+if (!backend && flags.has('--gpu')) backend = 'auto';
+const glCanvas = gl.createCanvas(W, H, backend ? { backend } : undefined);
+let why = '';
+glCanvas.addEventListener?.('webglcontextcreationerror', e => { why = e.statusMessage || ''; });
+const ctx3 = glCanvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+if (!ctx3) { console.error('could not create a WebGL 2 context: ' + why); process.exit(1); }
+THREE.ColorManagement.enabled = false;                       // hex values go to the screen unchanged
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, context: ctx3, antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true });   // 4× MSAA, like the browser page
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
+const world = S.build({ THREE, K, TL });                     // after the fonts: the nameplate draws text
+scene.background = new THREE.Color(world.background || '#f7f3ec');
+scene.add(world.root);
+const SHOT = shotList(TL.lines);
+
+// ---------------- 2D canvas for the finished frame: 3D pixels first, then the text on top
+const out = napi.createCanvas(W, H), ctx = out.getContext('2d');
+const px = new Uint8Array(W * H * 4), img = ctx.createImageData(W, H), row = W * 4;
+const v = new THREE.Vector3();
+const project = p => { v.set(p[0], p[1], p[2]).project(cam); return [(v.x * 0.5 + 0.5) * W, (1 - (v.y * 0.5 + 0.5)) * H]; };
+const lastT0 = TL.lines[TL.lines.length - 1].t0;
+
+function drawFrame(t) {
+  const st = world.update(t) || {};
+  const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
+  cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+  renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+  for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * row, (H - y) * row), y * row);   // GL rows are bottom-up
+  ctx.putImageData(img, 0, 0);
+  UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
+}
 
 try {
   if (mode === 'check') {
-    const info = await page.evaluate(() => window.glInfo());
+    const e = ctx3.getExtension('WEBGL_debug_renderer_info');
+    const info = { engine: 'node + headless-gl (no browser)', backend: backend || process.env.HEADLESS_GL_BACKEND || 'auto',
+      renderer: e ? ctx3.getParameter(e.UNMASKED_RENDERER_WEBGL) : ctx3.getParameter(ctx3.RENDERER),
+      webgl2: renderer.capabilities.isWebGL2, msaa: rt.samples, fonts: fontsOk,
+      duration: TL.duration, lines: TL.lines.length, estimated: !!TL.estimated, channel: TL.channel || null };
     console.log(JSON.stringify(info, null, 1));
-    if (/swiftshader|llvmpipe/i.test(info.renderer)) console.log('CPU rendering (SwiftShader/llvmpipe): works, slow.');
+    if (/swiftshader|llvmpipe/i.test(info.renderer)) console.log('CPU rendering (SwiftShader): works, slower than a graphics card.');
     if (!info.channel) console.log('WARNING: script.json has no "channel": the channel name will not appear (PROMPT.md 5.8).');
-    if (!info.font800 || !info.font600) console.log('WARNING: Be Vietnam Pro not loaded: run npm install in the kit folder.');
+    if (!fontsOk) console.log('WARNING: Be Vietnam Pro not found: run npm install in the kit folder.');
+    const t0 = Date.now(); drawFrame(0); console.log('one frame:', Date.now() - t0, 'ms (first frame includes shader compile)');
   } else if (mode === 'still') {
-    fs.writeFileSync(rest[1], await frameAt(parseFloat(rest[0]))); console.log('wrote', rest[1]);
+    drawFrame(parseFloat(rest[0]));
+    fs.writeFileSync(rest[1], await out.encode('png')); console.log('wrote', rest[1]);
   } else {
-    const out = rest[0], NF = Math.ceil(TL.duration * TL.fps);
+    const file = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
-    const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(TL.fps), '-c:v', 'png', '-i', '-',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(TL.fps), '-i', '-',
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ff.on('error', e => { console.error('ffmpeg not found in PATH: ' + e.message); process.exit(1); });
     const t0 = Date.now();
     for (let f = f0; f < f1; f++) {
-      if (!ff.stdin.write(await frameAt(f / TL.fps))) await once(ff.stdin, 'drain');
-      if ((f - f0) % 30 === 29) console.log(`${out}: ${f + 1 - f0}/${f1 - f0} frames, ${((Date.now() - t0) / (f + 1 - f0)).toFixed(0)} ms/frame`);
+      drawFrame(f / TL.fps);
+      const raw = ctx.getImageData(0, 0, W, H).data;
+      if (!ff.stdin.write(Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength))) await once(ff.stdin, 'drain');
+      if ((f - f0) % 30 === 29) console.log(`${file}: ${f + 1 - f0}/${f1 - f0} frames, ${((Date.now() - t0) / (f + 1 - f0)).toFixed(0)} ms/frame`);
     }
     ff.stdin.end(); const [code] = await once(ff, 'close');
     if (code !== 0) throw new Error('ffmpeg exited with ' + code);
-    console.log('wrote', out);
+    console.log('wrote', file);
   }
 } finally {
-  await browser.close(); server.close();
+  rt.dispose(); renderer.dispose();
+}
 }

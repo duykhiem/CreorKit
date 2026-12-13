@@ -20,18 +20,18 @@ Dùng AI chỉ chat (không chạy được lệnh): dán phần 0 (đã điền
 
 | Thứ | Ghi chú |
 |---|---|
-| Node.js 20 trở lên, npm | `three`, `playwright-core`, font Be Vietnam Pro (qua `@fontsource`) cài bằng `npm install` trong `kit/` |
-| Chromium | `npx playwright-core install chromium` (khoảng 150 MB), hoặc dùng Chrome có sẵn qua biến `CHROME_PATH` |
+| Node.js 22 trở lên, npm | `three`, `gl` (WebGL 2 không cần trình duyệt), `@napi-rs/canvas`, font Be Vietnam Pro, cài bằng `npm install` trong `kit/` |
+| Không cần trình duyệt | Hình dựng thẳng trong Node. Chromium chỉ là tuỳ chọn (`render.mjs --browser`, xem `PROMPT.md` D.4) |
 | ffmpeg | có trong PATH |
 | Python 3.10 trở lên | `numpy`, `soundfile`, `soxr` để trộn tiếng |
 | Giọng đọc (tuỳ chọn) | VieNeu-TTS v3 Turbo, giọng "Hải Đăng", chạy CPU. Cài theo `PROMPT.md` D.4 và `python3 tools/setup_voice.py` |
-| Card đồ hoạ (tuỳ chọn) | Thêm `--gpu` / `GPU=1`. Không có card thì vẽ bằng CPU (SwiftShader), khoảng 0,25 s mỗi khung |
+| Card đồ hoạ (tuỳ chọn) | Thêm `--gpu` / `GPU=1`. Không có card thì vẽ bằng CPU (SwiftShader), khoảng 0,09 s mỗi khung trên máy 4 nhân |
 
 ## Chạy thử nhanh (không cần giọng đọc)
 
 ```sh
 git clone https://github.com/duykhiem/CreorKit.git && cd CreorKit
-cd kit && npm install && npx playwright-core install chromium && cd ..
+cd kit && npm install && cd ..
 python3 tools/new_video.py thu --from examples/tu-lanh/script.json --channel "Tên Kênh Thử"
 cd videos/thu
 python3 ../../kit/timeline.py                    # chưa có giọng: thời gian ước lượng
@@ -48,7 +48,7 @@ Cả video có tiếng: `sh ../../kit/build.sh ten-video.mp4` (cần `pip instal
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | Hướng dẫn từng bước cho AI agent (`CLAUDE.md` trỏ tới đây) |
 | [`PROMPT.md`](PROMPT.md) | Prompt đầy đủ: luật sự thật, luật giữ chân, bảng nhịp, phong cách hình, chữ, tiếng, kiểm tra |
-| `kit/` | Bộ dựng Three.js + Playwright, trộn tiếng, đọc lời |
+| `kit/` | Bộ dựng Three.js (Node, không trình duyệt), trộn tiếng, đọc lời |
 | `tools/` | Tạo thư mục video, kiểm nhịp kịch bản, in bảng, tải model giọng |
 | `examples/` | 2 ví dụ ở mức kịch bản: tủ lạnh, bồn rửa tắc vì mỡ |
 | `docs/samples/` | Ảnh dựng thử |
@@ -56,10 +56,10 @@ Cả video có tiếng: `sh ../../kit/build.sh ten-video.mp4` (cần `pip instal
 
 ## Đã kiểm và chưa kiểm
 
-- Đã dựng thử trên CPU (Linux, Chromium headless, SwiftShader): ảnh tĩnh, một đoạn video ngắn, đúng màu và viền theo `PROMPT.md` phần 5.
-- Chưa kiểm: chế độ `--gpu` trên Windows, dựng trọn một video có giọng đọc bằng bộ mã này trên Windows.
+- Đã dựng thử trên CPU (Linux cloud 4 nhân, Node 22, headless-gl SwiftShader, không trình duyệt), từ một bản clone sạch làm đúng các bước trên: ảnh tĩnh trùng 99 % điểm ảnh với ảnh mẫu, clip 3 giây trong 9 giây, cả hình video 95 s trong khoảng 6 phút.
+- Chưa kiểm: `--gpu` trên Windows và macOS, cách dựng bằng trình duyệt sau lần đổi này, dựng trọn một video có giọng đọc thật.
 
 ## Ghi chú
 
-- Phần mềm và font bên thứ ba (three.js, Playwright, Be Vietnam Pro, VieNeu-TTS và model của nó) không nằm trong repo; chúng được tải về khi cài và theo giấy phép của từng dự án.
+- Phần mềm và font bên thứ ba (three.js, headless-gl, @napi-rs/canvas, Playwright, Be Vietnam Pro, VieNeu-TTS và model của nó) không nằm trong repo; chúng được tải về khi cài và theo giấy phép của từng dự án.
 - Nhạc và tiếng động được tổng hợp bằng mã trong `kit/mix.py`, không dùng nhạc có bản quyền.
