@@ -1,0 +1,23 @@
+# Dependencies and downloaded models
+node_modules/
+models/
+__pycache__/
+*.pyc
+
+# Videos made with the kit stay on your machine (media, voice, renders, per-topic scripts)
+videos/*
+!videos/README.md
+
+# Media and render output anywhere
+*.mp4
+*.wav
+*.mov
+out/
+timeline.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

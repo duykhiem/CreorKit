@@ -1,0 +1,35 @@
+#!/bin/sh
+# Creor Studio: rebuild one reel: timeline -> Three.js picture (JOBS Chromium processes) -> music/SFX mix -> MP4.
+# Run from the video's folder (videos/<slug>/). It holds script.json, voice/<id>.wav + voice/dur.json and scene.js
+# (start from kit/scene_template.js, or make the folder with tools/new_video.py). The kit can live anywhere:
+# this script finds it from its own path, so from videos/<slug>/ you run:
+#   sh ../../kit/build.sh output.mp4            add GPU=1 to use the graphics card (PROMPT.md D.4), JOBS=n for n processes
+set -e
+KIT=$(cd "$(dirname "$0")" && pwd)
+OUT=${1:-video.mp4}
+JOBS=${JOBS:-4}
+FLAG=""; [ "${GPU:-0}" = "1" ] && FLAG="--gpu"
+PY=$(command -v python3 || command -v python || command -v py)
+[ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
+[ -d "$KIT/node_modules/three" ] || { echo "run: cd $KIT && npm install && npx playwright-core install chromium"; exit 1; }
+[ -f scene.js ] || { echo "scene.js missing in $(pwd): copy $KIT/scene_template.js to scene.js"; exit 1; }
+$PY "$KIT/timeline.py"
+NF=$($PY -c "import json,math;d=json.load(open('timeline.json',encoding='utf-8'));print(math.ceil(d['duration']*d['fps']))")
+mkdir -p out/chunks
+Q=$(( (NF + JOBS - 1) / JOBS ))
+: > out/chunks/list.txt
+k=0
+while [ $k -lt $JOBS ]; do
+  a=$((k*Q)); b=$(((k+1)*Q)); [ $b -gt $NF ] && b=$NF
+  if [ $a -lt $b ]; then
+    node "$KIT/render.mjs" video out/chunks/c$k.mp4 $a $b $FLAG &
+    echo "file 'c$k.mp4'" >> out/chunks/list.txt
+  fi
+  k=$((k+1))
+done
+wait
+for f in $(sed "s/file '\(.*\)'/\1/" out/chunks/list.txt); do [ -s out/chunks/$f ] || { echo "render failed: $f"; exit 1; }; done
+ffmpeg -loglevel error -y -f concat -safe 0 -i out/chunks/list.txt -c copy out/video.mp4
+$PY "$KIT/mix.py"
+ffmpeg -loglevel error -y -i out/video.mp4 -i audio/mix.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT"
+echo "done: $OUT"

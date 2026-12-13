@@ -1,0 +1,114 @@
+# CreorKit: hướng dẫn cho AI agent
+
+Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Người dùng sẽ đưa cho bạn một chủ đề (một đồ vật, một hiện tượng hay một vấn đề đời thường). Việc của bạn là làm ra **một video dọc 1080×1920, 30 fps, kiểu 3D cel-shaded cắt lớp (cutaway), lời đọc tiếng Việt**, bằng đúng bộ mã trong repo này.
+
+*English summary: clone, read `PROMPT.md`, make `videos/<slug>/` with `tools/new_video.py`, research facts with sources, write `script.json`, model the object in `scene.js` with Three.js, render 3 stills for approval, then `kit/build.sh`. Ask for the channel name first if you don't know it. Details below are in Vietnamese; commands are the same in any language.*
+
+## Đọc trước
+
+1. `PROMPT.md`: toàn bộ luật. Phần 0 (phiếu chủ đề), 1 đến 4 (kịch bản, sự thật, giữ chân người xem, nhịp), 5 đến 7 (phong cách hình, chữ, tiếng: **cố định, không đổi**), 8 (không sao chép), 9 (tự kiểm tra), 10 (các bước có shell), D (bộ mã Three.js).
+2. `examples/tu-lanh/` và `examples/bon-rua-tac-mo/`: hai bản làm mẫu hoàn chỉnh (FACTS, kịch bản, bảng nhịp, `script.json`).
+3. `docs/samples/`: ảnh dựng thử, để biết hình đúng phong cách trông thế nào.
+
+## Luật không được bỏ
+
+- **Tên kênh:** nếu người dùng chưa cho biết tên kênh (trong tin nhắn, phiếu phần 0, hay ghi nhớ của bạn), **hỏi tên kênh trước khi làm bất cứ việc gì khác** và chờ trả lời. Tên đó in lên bề mặt vật chính (`PROMPT.md` 5.8) qua trường `"channel"` trong `script.json`. Không đoán, không dùng tên kênh nào khác.
+- **Sự thật có nguồn:** mọi con số, kỷ lục, hậu quả phải có nguồn trong `FACTS.md` (phần 2). Không đủ nguồn thì bỏ ý đó.
+- **Chỉ dùng Three.js và `kit/`.** Không viết bộ dựng mới, không đổi sang Blender hay 2D. Với mỗi video chỉ sửa file trong `videos/<slug>/` (`script.json`, `scene.js`, `FACTS.md`…). Không sửa `kit/web/toon.js`, `kit/web/overlay.js` cho riêng một video; nếu cả bộ cần thêm thành phần, sửa chung và ghi vào `PROMPT.md` phần 6.
+- **3 ảnh mẫu trước:** xuất khung 0, một cận cảnh, một cảnh cắt lớp, gửi người dùng duyệt, chờ đồng ý rồi mới dựng cả video.
+- **Nói đúng điều đã làm:** không nói đã dựng, đã nghe, đã kiểm hình khi chưa chạy. Báo rõ cái gì chưa kiểm được.
+- **Không đăng, không gửi file ra ngoài, không commit hay push** video, giọng đọc, model hay kịch bản của người dùng vào repo này trừ khi người dùng bảo. `videos/` đã nằm trong `.gitignore`.
+- **Không chép** logo, tên kênh, watermark, nhạc, hình, cảnh quay hay kịch bản của kênh khác; không nhãn hiệu hãng trên vật (phần 8).
+- Cài phần mềm, tải model, hay dùng dịch vụ trả phí trên máy người dùng: hỏi trước nếu môi trường của bạn yêu cầu.
+
+## Các bước
+
+Chạy ở gốc repo trừ khi ghi khác. Trên Windows dùng `py -3` thay `python3` nếu cần, và chạy `build.sh` trong Git Bash.
+
+### 0. Kiểm máy và cài (một lần cho mỗi máy)
+
+```sh
+node -v            # cần 20 trở lên
+ffmpeg -version    # cần có trong PATH
+python3 --version  # 3.10 trở lên
+cd kit && npm install && npx playwright-core install chromium && cd ..
+pip install numpy soundfile soxr
+```
+
+Giọng đọc (tuỳ chọn nhưng nên có): xem `PROMPT.md` D.4, rồi `python3 tools/setup_voice.py`. Nếu không tải được model, vẫn dựng được bản nháp không lời (thời gian ước lượng 4,5 tiếng/giây) và báo người dùng.
+
+Nếu máy chặn tải Chromium bằng `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hay `PLAYWRIGHT_DOWNLOAD_HOST`, làm theo D.4 (hỏi chủ máy, chỉ bỏ hai biến đó cho đúng lệnh tải).
+
+### 1. Nhận chủ đề
+
+Điền phiếu phần 0 của `PROMPT.md` từ lời người dùng: chủ đề, câu hỏi lõi, độ dài (mặc định 90 s), bối cảnh, **tên kênh**. Thiếu tên kênh thì hỏi ngay (xem trên). Các ô khác thiếu thì tự chọn mặc định hợp lý và nói rõ đã chọn gì.
+
+### 2. Tạo thư mục video
+
+```sh
+python3 tools/new_video.py <slug> --channel "Tên Kênh"     # slug: không dấu, nối bằng gạch, vd. am-sieu-toc
+cd videos/<slug>
+```
+
+Từ đây mọi lệnh chạy trong `videos/<slug>/`; bộ mã ở `../../kit`, công cụ ở `../../tools`.
+
+### 3. Sự thật và kịch bản (`PROMPT.md` phần 1 đến 4, mẫu ở `examples/`)
+
+- Tìm nguồn trên web, viết `FACTS.md` (mẫu 2.2).
+- 3 phương án góc kể và tiêu đề, chọn 1.
+- Viết `script.json` theo mẫu 10.2 (có `"channel"`).
+- `python3 ../../tools/estimate.py script.json` và sửa tới khi mọi luật đạt, độ dài lệch không quá 10 %.
+- `python3 ../../tools/tables.py script.json` in bảng kịch bản để gửi người dùng nếu họ muốn duyệt nội dung trước.
+
+### 4. Giọng đọc và dòng thời gian
+
+```sh
+python3 ../../kit/tts_vieneu.py script.json voice          # voice/L01.wav… và voice/dur.json
+python3 ../../tools/estimate.py script.json --dur voice/dur.json
+python3 ../../kit/timeline.py                              # timeline.json
+```
+
+Không có giọng đọc thì `timeline.py` tự ước lượng; ghi rõ trong báo cáo đó là bản nháp.
+
+### 5. Dựng vật trong `scene.js` (`PROMPT.md` D.3, phong cách phần 5)
+
+`scene.js` đã chép từ `kit/scene_template.js` và chạy được ngay với một thiết bị giả. Giữ phần `ROOM`, thay phần `OBJECT`: liệt kê bộ phận có kích thước thật, ghép từ `box`, `lathe`, `tube`, `part(...)`, tô màu theo vai trò ở bảng 5.4, đặt vỏ ngoài vào `shell`, thêm `ANCHORS` cho mọi nhãn trong `script.json`, dòng chảy bằng `flowPoints`, tên kênh bằng `nameplate` (5.8).
+
+### 6. Kiểm và ảnh mẫu
+
+```sh
+node ../../kit/render.mjs check                 # bộ vẽ WebGL, font, tên kênh (thêm --gpu nếu có card)
+node ../../kit/render.mjs still 0 khung-0.png
+node ../../kit/render.mjs still 20 khung-20.png  # chọn giây có cận cảnh và giây có cảnh cắt lớp
+```
+
+Tự xem ảnh theo `PROMPT.md` D.3 bước 10 và 9.3, sửa `scene.js`, rồi gửi 3 ảnh cho người dùng. **Chờ đồng ý.**
+
+### 7. Dựng cả video
+
+```sh
+sh ../../kit/build.sh ten-video.mp4              # GPU=1 sh ../../kit/build.sh … nếu có card; JOBS=n đổi số tiến trình
+ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration ten-video.mp4
+```
+
+Trên CPU khoảng 0,25 s mỗi khung cho một tiến trình (90 s video ≈ 2 700 khung).
+
+### 8. Kiểm tra và giao
+
+Chấm `PROMPT.md` phần 9 (9.1 giữ chân, 9.2 sự thật, 9.3 hình, chữ, tiếng, file). Giao cho người dùng: file MP4, `FACTS.md`, chữ ảnh bìa và chữ đăng bài (1.1 mục 8), và danh sách mục chưa kiểm được. Không tự đăng.
+
+## Khi bạn chỉ chat, không chạy được lệnh
+
+Làm phần 0 đến 9 của `PROMPT.md` và `script.json`, có thể viết nháp `scene.js` theo D.3, rồi nói rõ người dùng cần tự chạy bước 4 đến 7 trên máy họ.
+
+## Cấu trúc repo
+
+| Đường dẫn | Là gì |
+|---|---|
+| `PROMPT.md` | Prompt và toàn bộ luật (tiếng Việt) |
+| `kit/` | Bộ dựng: `render.mjs` (Playwright + Chromium headless), `build.sh`, `web/` (Three.js: `toon.js`, `camera.js`, `overlay.js`, `main.js`), `scene_template.js`, `timeline.py`, `mix.py`, `tts_vieneu.py` |
+| `tools/` | `new_video.py` (tạo thư mục video), `estimate.py` (kiểm nhịp), `tables.py` (in bảng), `setup_voice.py` (tải model giọng) |
+| `examples/` | 2 ví dụ hoàn chỉnh ở mức kịch bản |
+| `docs/samples/` | Ảnh dựng thử bằng `kit/` |
+| `videos/` | Chỗ làm việc của từng video, không đưa lên Git |
+| `models/` | Model giọng đọc do `setup_voice.py` tải về, không đưa lên Git |

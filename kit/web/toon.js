@@ -1,0 +1,204 @@
+// Creor Studio — cel-shaded material + ink outline for Three.js (spec: PROMPT.md 5.2 and 5.3).
+// Two tones with smoothstep(0.02, 0.10, N·L),
+// shadow = base × (0.80, 0.81, 0.88), a touch brighter on up-facing planes, shader-only tile/plank patterns.
+// Outline = inverted hull: a back-face copy pushed out along a welded normal by a fixed number of SCREEN pixels.
+// Colours are raw sRGB hex values: main.js turns colour management off and outputs without conversion,
+// so a #F0955A part renders as exactly #F0955A on its lit side.
+import * as THREE from 'three';
+
+export const VIEWPORT = new THREE.Vector2(1080, 1920);   // drawing-buffer size, used by the outline width
+export const LIGHT = new THREE.Vector3(-0.55, 0.85, 0.65); // direction TO the light, world space (Y up)
+export const OUTLINE_INK = '#292b36';
+export const OL = { body: 2.6, part: 2.2, fine: 1.3 };     // × 1.35 = 3.5 px, 3.0 px, 1.8 px
+export function hx(s) {
+  s = s.replace('#', '');
+  return new THREE.Vector3(parseInt(s.slice(0, 2), 16) / 255, parseInt(s.slice(2, 4), 16) / 255, parseInt(s.slice(4, 6), 16) / 255);
+}
+
+const VS = /* glsl */`
+uniform mat3 nmW;
+varying vec3 v_w; varying vec3 v_n; varying vec3 v_l;
+void main(){
+  mat4 m = modelMatrix; vec3 n;
+#ifdef USE_INSTANCING
+  m = modelMatrix * instanceMatrix; n = normalize(mat3(m) * normal);
+#else
+  n = normalize(nmW * normal);
+#endif
+  vec4 w = m * vec4(position, 1.0); v_w = w.xyz; v_n = n; v_l = position;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const FS = /* glsl */`
+uniform vec3 col; uniform float alpha; uniform vec3 L; uniform int mat; uniform vec3 emis;
+varying vec3 v_w; varying vec3 v_n; varying vec3 v_l;
+float gridline(vec2 p, float s, float w){ vec2 g = abs(fract(p/s-0.5)-0.5)*s; float d = min(g.x,g.y); return 1.0-smoothstep(w*0.5, w, d); }
+void main(){
+  vec3 n = normalize(v_n); if(!gl_FrontFacing) n = -n;
+  float lit = smoothstep(0.02, 0.10, dot(n, normalize(L)));
+  vec3 base = col;
+  if(mat==1){ base = mix(base, base*0.86, gridline(v_w.xy, 0.15, 0.006)); }                       // wall tiles 15 cm
+  if(mat==2){ vec2 q = vec2(atan(v_l.z, v_l.x)*3.0, v_l.y*9.0); vec2 g = abs(fract(q)-0.5);
+              base = mix(base*0.78, base, smoothstep(0.28,0.34,max(g.x,g.y))); }                   // mesh / filter holes
+  if(mat==3){ base = mix(base, base*0.9, gridline(vec2(v_w.x*0.5, v_w.z), 0.18, 0.004)); }        // floor planks
+  if(mat==4){ base = mix(base, base*0.92, gridline(vec2(v_w.x, v_w.y*3.0), 0.16, 0.004)); }       // stripes
+  vec3 c = mix(base*vec3(0.80,0.81,0.88), base, lit);
+  c *= 0.96 + 0.06*max(n.y, 0.0);
+  gl_FragColor = vec4(c + emis, alpha);
+}`;
+const OVS = /* glsl */`
+uniform float width; uniform vec2 vp; uniform mat3 nmW;
+attribute vec3 onrm;
+void main(){
+  mat4 m = modelMatrix; vec3 wn;
+#ifdef USE_INSTANCING
+  m = modelMatrix * instanceMatrix; wn = normalize(mat3(m) * onrm);
+#else
+  wn = normalize(nmW * onrm);
+#endif
+  vec4 c = projectionMatrix * viewMatrix * (m * vec4(position, 1.0));
+  vec4 cn = projectionMatrix * viewMatrix * vec4(wn, 0.0);
+  vec2 d = cn.xy; float l = length(d); if(l > 1e-6) d /= l;
+  c.xy += d * width * 2.0 / vp * c.w;
+  gl_Position = c;
+}`;
+const OFS = /* glsl */`uniform vec4 ink; void main(){ gl_FragColor = ink; }`;
+
+// Outline normals: average every normal that meets at the same point, so hard edges (box corners) open
+// into a closed shell instead of splitting apart.
+export function withOutlineNormals(g) {
+  if (g.getAttribute('onrm')) return g;
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), acc = new Map();
+  const key = i => `${Math.round(p.getX(i) * 2000)},${Math.round(p.getY(i) * 2000)},${Math.round(p.getZ(i) * 2000)}`;
+  for (let i = 0; i < p.count; i++) {
+    const k = key(i), a = acc.get(k) || [0, 0, 0];
+    a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); acc.set(k, a);
+  }
+  const o = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1;
+    o[3 * i] = a[0] / l; o[3 * i + 1] = a[1] / l; o[3 * i + 2] = a[2] / l;
+  }
+  g.setAttribute('onrm', new THREE.BufferAttribute(o, 3));
+  return g;
+}
+
+function toonMaterial(color, alpha, mat, emis) {
+  const u = { col: { value: hx(color) }, alpha: { value: alpha }, L: { value: LIGHT.clone() }, mat: { value: mat },
+              emis: { value: new THREE.Vector3(...emis) }, nmW: { value: new THREE.Matrix3() } };
+  return new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
+                                    transparent: alpha < 1, depthWrite: alpha >= 1 });
+}
+function outlineMaterial(width, ink) {
+  const c = hx(ink);
+  const u = { width: { value: width * 1.35 }, vp: { value: VIEWPORT }, nmW: { value: new THREE.Matrix3() },
+              ink: { value: new THREE.Vector4(c.x, c.y, c.z, 1) } };
+  return new THREE.ShaderMaterial({ uniforms: u, vertexShader: OVS, fragmentShader: OFS, side: THREE.BackSide });
+}
+const keepNormalMatrix = obj => { obj.onBeforeRender = () => obj.material.uniforms.nmW.value.getNormalMatrix(obj.matrixWorld); };
+
+/** One part: a cel-shaded mesh with its ink outline as a child.
+ *  opts: outline (OL.body / OL.part / OL.fine / 0), alpha, mat (0 plain, 1 tiles, 2 mesh, 3 planks, 4 stripes), emis [r,g,b], ink */
+export function part(geom, color, { outline = OL.part, alpha = 1, mat = 0, emis = [0, 0, 0], ink = OUTLINE_INK } = {}) {
+  withOutlineNormals(geom);
+  const mesh = new THREE.Mesh(geom, toonMaterial(color, alpha, mat, emis)); keepNormalMatrix(mesh);
+  if (outline > 0) { const o = new THREE.Mesh(geom, outlineMaterial(outline, ink)); keepNormalMatrix(o); mesh.add(o); mesh.userData.outline = o; }
+  mesh.userData.setAlpha = a => setAlpha(mesh, a);
+  mesh.userData.setEmis = e => mesh.material.uniforms.emis.value.set(...e);
+  return mesh;
+}
+export function setAlpha(mesh, a) {
+  const m = mesh.material; m.uniforms.alpha.value = a; m.transparent = a < 1; m.depthWrite = a >= 1; mesh.visible = a > 0.005;
+  const o = mesh.userData.outline;
+  if (o) { const om = o.material; om.uniforms.ink.value.w = a >= 1 ? 1 : Math.min(1, a * 2.2); om.transparent = a < 1; om.depthWrite = a >= 1; }
+}
+
+/** Axis-aligned box from (x0,y0,z0) to (x1,y1,z1), metres. */
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+export function box(x0, x1, y0, y1, z0, z1, color, opts) {
+  const m = part(UNIT_BOX, color, opts);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.scale.set(x1 - x0, y1 - y0, z1 - z0); return m;
+}
+/** Round object turned around Y: profile = [[radius, height], ...] from bottom to top. */
+export function lathe(profile, color, opts, segments = 40) {
+  return part(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), segments), color, opts);
+}
+/** Pipe / hose / cable through points. sharp=true keeps straight segments with corners. */
+export function tube(points, radius, color, opts, sharp = false) {
+  const v = points.map(p => new THREE.Vector3(...p));
+  let curve;
+  if (sharp) { curve = new THREE.CurvePath(); for (let i = 0; i < v.length - 1; i++) curve.add(new THREE.LineCurve3(v[i], v[i + 1])); }
+  else curve = new THREE.CatmullRomCurve3(v);
+  return part(new THREE.TubeGeometry(curve, Math.max(16, points.length * 12), radius, 14, false), color, opts);
+}
+
+/** Channel name printed on a surface, like a maker's logo (PROMPT.md 5.8).
+ *  A flat plane of `width` metres facing +Z, shaded with the same two tones as the part under it, so it
+ *  sits in light or shadow like real print. Place it 1.5 mm in front of the surface and rotate it to the face.
+ *  opts: ink (text colour, default a darker shade of the surface), plate (badge colour, null = printed straight
+ *  on the surface), prefix (e.g. '© '), weight (800 or 600), alpha, maxHeight (metres: shrinks the plate to fit a
+ *  narrow strip). Needs the font loaded first (main.js does). */
+const NFS = /* glsl */`
+uniform sampler2D map; uniform float alpha; uniform vec3 L;
+varying vec3 v_w; varying vec3 v_n; varying vec3 v_l; varying vec2 v_uv;
+void main(){
+  vec4 t = texture2D(map, v_uv); if(t.a < 0.02) discard;
+  vec3 n = normalize(v_n); if(!gl_FrontFacing) n = -n;
+  float lit = smoothstep(0.02, 0.10, dot(n, normalize(L)));
+  vec3 c = mix(t.rgb*vec3(0.80,0.81,0.88), t.rgb, lit) * (0.96 + 0.06*max(n.y, 0.0));
+  gl_FragColor = vec4(c, t.a*alpha);
+}`;
+const NVS = VS.replace('varying vec3 v_l;', 'varying vec3 v_l; varying vec2 v_uv;').replace('v_l = position;', 'v_l = position; v_uv = uv;');
+export function nameplate(text, width, { ink = '#3b3f4d', plate = null, prefix = '', weight = 800, alpha = 1, maxHeight = Infinity } = {}) {
+  const label = (prefix + (text || '')).trim();
+  const W = 1024, pad = plate ? 70 : 12, cv = document.createElement('canvas'), c = cv.getContext('2d');
+  let size = 220; c.font = `${weight} ${size}px "Be Vietnam Pro"`;
+  size = Math.min(size, size * (W - 2 * pad) / Math.max(1, c.measureText(label).width));
+  const H = Math.ceil(size * 1.55 + (plate ? 60 : 0)); cv.width = W; cv.height = H;
+  if (plate) {                                                    // rounded badge
+    const r = H * 0.28; c.fillStyle = plate; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, r); c.fill();
+    c.lineWidth = 8; c.strokeStyle = OUTLINE_INK; c.stroke();
+  }
+  c.font = `${weight} ${size}px "Be Vietnam Pro"`; c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(label, W / 2, H / 2 + size * 0.04);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  const u = { map: { value: tex }, alpha: { value: alpha }, L: { value: LIGHT.clone() }, nmW: { value: new THREE.Matrix3() } };
+  width = Math.min(width, maxHeight * W / H);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width * H / W),
+    new THREE.ShaderMaterial({ uniforms: u, vertexShader: NVS, fragmentShader: NFS, side: THREE.DoubleSide,
+                               transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  keepNormalMatrix(m); m.renderOrder = 1;
+  m.userData.setAlpha = a => { u.alpha.value = a; m.visible = a > 0.005; };
+  m.userData.text = label; m.userData.height = width * H / W;
+  return m;
+}
+
+/** Droplets / particles: instanced spheres, re-placed every frame with set(points, radius). */
+export function drops(color, max = 600, outline = OL.fine) {
+  const g = withOutlineNormals(new THREE.SphereGeometry(1, 10, 8));
+  const mesh = new THREE.InstancedMesh(g, toonMaterial(color, 1, 0, [0, 0, 0]), max); mesh.frustumCulled = false;
+  const o = new THREE.InstancedMesh(g, outlineMaterial(outline, OUTLINE_INK), max); o.frustumCulled = false;
+  o.instanceMatrix = mesh.instanceMatrix; mesh.add(o);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  mesh.userData.set = (points, r = 0.008) => {
+    const n = Math.min(points.length, max);
+    for (let i = 0; i < n; i++) { p.set(...points[i]); s.setScalar(r); M.compose(p, q, s); mesh.setMatrixAt(i, M); }
+    mesh.count = o.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.visible = n > 0;
+  };
+  mesh.userData.set([]);
+  return mesh;
+}
+
+/** Points spaced `gap` apart along a polyline, moving at `speed` m/s (spec 5.6); head = how far the flow has reached. */
+export function flowPoints(pts, t, { speed = 0.5, gap = 0.03, head = null } = {}) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+  const out = [], L = cum[cum.length - 1];
+  for (let s = (t * speed) % gap; s < L && (head === null || s < head); s += gap) {
+    let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+    const k = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), a = pts[i - 1], b = pts[i];
+    out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+  }
+  return out;
+}

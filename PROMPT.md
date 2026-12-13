@@ -1,0 +1,596 @@
+# Prompt dùng chung: video giải thích 3D cel-shaded, dọc 9:16, lời đọc tiếng Việt, giữ chân người xem
+
+Phiên bản 1.6, 13/12/2026 (1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
+
+## Cách dùng
+
+| Bạn dùng ở đâu | Dán phần nào | Kết quả nhận về |
+|---|---|---|
+| Một AI bất kỳ (ChatGPT, Gemini, Claude trên web…) không chạy được lệnh | Phần 0 (đã điền) + phần 1 đến 9 | Bảng sự thật có nguồn, tiêu đề, kịch bản, `script.json`, bảng nhịp, danh sách cảnh, chữ trên hình, tiếng động, tự kiểm tra. Bạn tự dựng hình bằng `kit/` (Three.js) trên máy mình (phần D). |
+| AI chạy được lệnh (Claude Code, Codex…) đã clone repo CreorKit | Cả file, theo `AGENTS.md` | Như trên, rồi đọc lời, dựng 3 ảnh mẫu chờ duyệt, render, trộn tiếng, xuất MP4 (phần D và 10). |
+
+- Chỉ điền **phần 0**. Giữ nguyên phần 5 đến 7 (hình, chữ, tiếng) để mọi video trông như cùng một bộ.
+- Câu nào trong file có ký hiệu `{{…}}` là chỗ điền.
+- Phần 3 và 4 là "luật giữ chân". AI phải tuân theo, và phải tự chấm theo danh sách ở phần 9 trước khi giao.
+
+## D. Dựng hình 3D bằng Three.js: công cụ và quy trình
+
+Prompt này **không tự dựng hình**. AI viết kịch bản và các bảng. Hình 3D dựng bằng **Three.js**, chạy trong trình duyệt Chromium không mở cửa sổ (headless), điều khiển bằng Playwright. Mỗi khung được vẽ ở đúng giây t = khung / 30, rồi đưa thẳng vào ffmpeg. Toàn bộ mã nằm trong thư mục **`kit/`** của repo này. AI khác chỉ cần clone repo; thiếu `kit/` thì nó chỉ làm được phần chữ.
+
+> **Đã dựng thử (13/12/2026), trên CPU.** Chromium headless với SwiftShader, three 0.187.0, cảnh mẫu `kit/scene_template.js` với kịch bản tủ lạnh và tên kênh thử (ảnh: `docs/samples/`). Kết quả: ra ảnh 1080×1920 đúng màu hex (mặt sáng = mã hex × 0,96 theo 5.2), viền mực #292B36 dày khoảng 3 px, font Be Vietnam Pro có dấu đủ, tên kênh in trên bảng điều khiển đọc được ở cảnh toàn, khung cuối trùng góc máy khung đầu, một đoạn 60 khung ra MP4 H.264 1080×1920 30 fps. Tốc độ khoảng 0,25 s mỗi khung cho một tiến trình, nên video 95 s mất khoảng 12 phút với 1 tiến trình. Chưa thử: chế độ `--gpu` trên Windows, dựng trọn một video, ghép giọng đọc thật. Lần đầu dùng với vật mới vẫn phải xuất 3 ảnh mẫu (bước 5 ở D.2) và so với phần 5.
+
+### D.1 Mỗi cách dùng làm được tới đâu
+
+| Bạn có gì | Làm được | Không làm được |
+|---|---|---|
+| AI chỉ chat (ChatGPT, Gemini, Claude trên web không có công cụ) | Phần 0 đến 9: FACTS.md, kịch bản, `script.json`, bảng nhịp, danh sách cảnh, chữ trên hình, tiếng động. Có thể viết thử `scene.js` cho vật mới theo D.3. | Không đọc lời, không dựng hình, không xuất MP4. Mã nó viết chưa ai chạy, bạn phải chạy trên máy mình. |
+| Máy có Node.js 20 trở lên, ffmpeg, Python 3 | Toàn bộ, bằng `kit/`. | Không có card đồ hoạ thì Chromium vẽ bằng CPU (SwiftShader): chạy được, khoảng 0,25 s mỗi khung cho một tiến trình (đo trên máy cloud). |
+| Máy Windows có card NVIDIA (ví dụ GTX 1070 Ti) | Toàn bộ, thêm `--gpu` để vẽ bằng card qua Direct3D 11. | Tốc độ trên card chưa đo. `build.sh` cần Git Bash. |
+
+### D.2 Quy trình
+
+Mỗi video một thư mục `videos/<slug>/`, tạo bằng `python3 tools/new_video.py <slug>` ở gốc repo: trong đó có `script.json`, `scene.js` (chép từ `kit/scene_template.js`) và thư mục `voice/`. Chạy mọi lệnh từ thư mục video; `kit/` nằm ở `../../kit` (đã `npm install`, xem D.4). Trên Windows dùng `py -3` thay cho `python3` nếu cần.
+
+| Bước | Lệnh | Ra cái gì |
+|---|---|---|
+| 1. Đọc lời | `python3 ../../kit/tts_vieneu.py script.json voice` | `voice/L01.wav`… và `voice/dur.json` (độ dài thật từng câu) |
+| 2. Dòng thời gian | `python3 ../../kit/timeline.py` | `timeline.json`: giây bắt đầu, kết thúc từng câu, giờ từng tiếng cho phụ đề karaoke. Chưa có `voice/dur.json` thì nó ước lượng 4,5 tiếng/giây để dựng thử. |
+| 3. Cảnh 3D | sửa `scene.js` (đã chép sẵn từ `kit/scene_template.js`), thay phần `OBJECT` (D.3) | Căn phòng, vật, dòng chảy, các góc máy |
+| 4. Kiểm máy | `node ../../kit/render.mjs check` (thêm `--gpu` nếu dùng card) | In tên bộ vẽ WebGL, font đã nạp chưa, số câu, độ dài |
+| 5. Ảnh mẫu | `node ../../kit/render.mjs still 0 khung0.png`, thêm một cận cảnh và một cảnh cắt lớp, ví dụ `still 20 khung1.png` | 3 ảnh PNG gửi duyệt trước khi dựng cả video |
+| 6. Dựng, trộn, ghép | `sh ../../kit/build.sh ten-video.mp4` (card đồ hoạ: `GPU=1 sh ../../kit/build.sh ten-video.mp4`) | 4 tiến trình Chromium dựng song song, ghép, trộn nhạc và tiếng động (`kit/mix.py`), xuất MP4 |
+
+Các file trong `kit/`:
+
+| File | Việc |
+|---|---|
+| `web/index.html` | Trang 1080×1920. Nạp font Be Vietnam Pro và three từ `kit/node_modules` qua import map, không dùng CDN. |
+| `web/main.js` | Tạo `WebGLRenderer` (MSAA, giữ nguyên mã hex vì tắt `ColorManagement` và xuất `LinearSRGBColorSpace`). Gọi `scene.js`, đặt máy quay, vẽ 3D, rồi vẽ chữ lên cùng một canvas. Mở hàm `window.renderFrame(t)` trả về PNG của khung ở giây t. Không có đồng hồ, không có vòng lặp hoạt hình, nên chạy lại bao nhiêu lần cũng ra đúng các khung đó. |
+| `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`. |
+| `web/camera.js` | Gán cảnh toàn, trung, cận hoặc thấp cho từng câu, đẩy máy chậm 8% và xoay nhẹ trong câu, cắt thẳng khi đổi cảnh. Câu cuối về đúng góc khung đầu để video lặp liền. |
+| `web/overlay.js` | Vẽ chữ bằng Canvas 2D trong cùng trang: tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
+| `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. |
+| `render.mjs` | Mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung, đẩy PNG vào ffmpeg (H.264, CRF 18, yuv420p). Lệnh: `check`, `still <giây> <file.png>`, `video <file.mp4> [khung đầu] [khung cuối]`, thêm `--gpu` hoặc `--headed`. |
+| `build.sh` | Chia video làm 4 đoạn theo khung (đổi bằng `JOBS=n`), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
+| `timeline.py`, `mix.py`, `tts_vieneu.py` | Python, chỉ lo thời gian, nhạc và tiếng động (7.2), giọng đọc (7.1). Không vẽ gì. |
+
+### D.3 Dựng một vật mới bằng khối có sẵn của Three.js
+
+Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả bộ), thay phần `OBJECT`.
+
+1. **Liệt kê bộ phận** cần nhìn thấy theo kịch bản. Mỗi bộ phận ghi kích thước thật bằng mét, lấy từ FACTS.md hoặc ghi rõ "ước chừng". Gốc toạ độ ở giữa chân vật trên sàn, trục Y hướng lên, tường sau ở z ≈ −1,25.
+2. **Chọn khối** cho từng bộ phận. Mọi khối đều đi qua `part(hình, màu, {outline, alpha, mat, emis})` để có tô 2 tông và viền:
+   - `box(x0, x1, y0, y1, z0, z1, màu, tuỳ chọn)` cho vỏ, khoang, bảng mạch (`BoxGeometry` dùng chung).
+   - `part(new THREE.CylinderGeometry(1, 1, 1, 36), …)` rồi đặt `scale` cho mô tơ, bơm, ống thẳng, nút bấm.
+   - `part(new THREE.SphereGeometry(1, 16, 12), …)` cho quả, bóng, đầu tròn.
+   - `lathe([[bán kính, độ cao], …], màu, tuỳ chọn)` cho vật tròn xoay: nồi, cốc, bình, chậu, cánh quạt dạng chén (`LatheGeometry`).
+   - `tube([[x, y, z], …], bán kính, màu, tuỳ chọn, gấp)` cho ống, dây. `gấp = true` cho ống gấp khúc vuông góc, `false` cho ống cong mềm (`TubeGeometry`).
+   - `part(new THREE.CapsuleGeometry(…), …)` cho viên, thanh bo tròn; `part(new THREE.ExtrudeGeometry(shape, {depth}), …)` cho tấm có hình dạng riêng (bánh răng phẳng, lá, khung).
+   - Xoay, đặt, co giãn bằng `position`, `rotation`, `scale` của mesh. Muốn vật xoay quanh trục của chính nó sau khi đã nằm ngang, đặt `rotation.order = 'ZYX'` như cái bơm trong mẫu.
+3. **Tô màu theo vai trò** ở bảng 5.4, không theo tên vật. Bộ phận nóng thêm `emis`, rồi đổi bằng `userData.setEmis([r, g, b])` theo giây. `mat` là hoa văn: 1 gạch men, 2 lưới, 3 ván sàn, 4 sọc.
+4. **Viền**: `OL.body` 2,6 cho thân lớn, ra 3,5 px. `OL.part` 2,2 cho bộ phận, ra 3,0 px. `OL.fine` 1,3 cho lưới, giọt, nút nhỏ, ra 1,8 px. Sàn và tường đặt `outline: 0`.
+5. **Vỏ ngoài** để trong biến `shell`. Mẫu tự chuyển vỏ từ đục (1,0) sang trong (0,13) khi tới câu có `"beat": "bo-doi"`, và đóng lại ở câu cuối.
+6. **Điểm neo**: thêm vào `ANCHORS` mỗi bộ phận có nhãn, đúng tên mà `script.json` dùng ở `"anchor"`. Nhãn tự chiếu điểm 3D lên màn hình theo máy quay.
+7. **Dòng chảy**: viết đường đi thành danh sách điểm 3D đi đúng theo ống đã vẽ, rồi trong `update(t)` gọi `water.userData.set(flowPoints(điểm, t), bán_kính)`. Bật tắt theo câu bằng `"state": {"flow": 1}`. Các trạng thái khác (`hot`, `spin`, hay tên mới) đọc bằng `keyed('tên', t)`, đổi mượt trong 0,6 s.
+8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
+9. **Tên kênh** (5.8): `const logo = add(nameplate(TL.channel, 0.30, { ink: '#f4ede2', maxHeight: 0.06 }))`, rồi đặt `logo.position` cách mặt bề mặt 1,5 mm và xoay `logo.rotation` cho hướng ra cùng mặt đó (mặc định quay về +Z). Đặt lên bộ phận không trong suốt. Thêm `plate: '#4b5263'` nếu muốn có thẻ bo góc như bảng tên máy.
+10. Xuất ảnh mẫu và xem: tên kênh có đọc được không, vật có che bộ phận đang nói không, nhãn có nằm ngoài vùng phụ đề không, viền có đứt hay đen đặc không. Viền đứt ở góc vuông là bình thường với hộp; viền đen đặc phủ cả vật nghĩa là pháp tuyến bị ngược.
+
+### D.4 Cài đặt
+
+**Chung cho mọi máy:**
+```sh
+cd kit
+npm install                                   # three 0.187.0, playwright-core 1.66.0, @fontsource/be-vietnam-pro 5.3.1
+npx playwright-core install chromium          # tải Chromium từ cdn.playwright.dev (khoảng 150 MB)
+cd ..
+pip install numpy soundfile soxr               # cho kit/mix.py
+```
+- Cần mở mạng tới registry.npmjs.org và cdn.playwright.dev. Chromium tải về một lần, dùng chung cho mọi video.
+- Cần ffmpeg, và Python 3 với `numpy`, `soundfile`, `soxr` cho `mix.py` (`timeline.py` không cần gói nào).
+- Muốn dùng Chrome đã có trên máy thay vì tải Chromium: đặt biến `CHROME_PATH` trỏ tới file chạy của Chrome.
+- Nếu môi trường đặt biến `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` hoặc `PLAYWRIGHT_DOWNLOAD_HOST` để chặn tải trình duyệt (một số máy cloud làm vậy), hỏi chủ máy trước. Được đồng ý thì chỉ bỏ hai biến đó cho đúng lệnh tải: `env -u PLAYWRIGHT_DOWNLOAD_HOST -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD npx playwright-core install chromium`. Không tìm đường khác để vượt chặn.
+
+**CPU hay card đồ hoạ:**
+- Mặc định `render.mjs` vẽ bằng CPU qua SwiftShader (`--use-angle=swiftshader`). Chạy trên mọi máy, kể cả máy chủ cloud không có card, nhưng chậm.
+- Thêm `--gpu` (hoặc `GPU=1` cho `build.sh`) để vẽ bằng card. Trên Windows nó dùng Direct3D 11 (`--use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist`) và bản Chromium đầy đủ. Chạy `node ../../kit/render.mjs check --gpu` (từ thư mục video) trước: dòng `renderer` phải có chữ NVIDIA (ví dụ "NVIDIA GeForce GTX 1070 Ti"). Nếu nó vẫn ghi SwiftShader, thử thêm `--headed` (mở cửa sổ thật), hoặc tự đặt cờ bằng biến `CREOR_GL_ARGS`.
+- Hai cách cho ra cùng hình; chỉ khác tốc độ. Nếu thấy khác màu hay khác viền giữa hai cách, đó là lỗi cần báo.
+
+**Windows** (chưa thử trong bộ này):
+- Cài Node.js 20 trở lên, Python 3.11 trở lên, ffmpeg (`winget install Gyan.FFmpeg`), Git for Windows (để có Git Bash).
+- `pip install numpy soundfile soxr`, rồi làm các bước "Chung cho mọi máy" ở trên.
+- Chạy `build.sh` trong Git Bash. Nếu `python3` không có, `build.sh` tự dùng `python`.
+
+**Giọng đọc VieNeu-TTS v3 Turbo:**
+```sh
+pip install vieneu==3.8.7 --no-deps
+pip install "sea-g2p>=0.9.1" "onnxruntime>=1.20" numpy soundfile soxr "kaldi-native-fbank>=1.20" "tokenizers>=0.20" huggingface_hub PyYAML librosa
+python3 tools/setup_voice.py                  # ở gốc repo: tải model vào models/ (không đưa lên Git)
+```
+- `tools/setup_voice.py` tải thư mục `onnx_update` của `pnnbao-ump/VieNeu-TTS-v3-Turbo` vào `models/vieneu/` và codec `OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX` vào `models/moss_codec/`, dưới dạng file thật (không symlink của bộ đệm Hugging Face, vì onnxruntime báo lỗi "External data path escapes model directory").
+- `kit/tts_vieneu.py` tự dùng hai thư mục đó; muốn để model chỗ khác thì đặt biến `VIENEU_ONNX` và `MOSS_CODEC`. Gói vieneu 3.8.7 không chuyển `codec_dir` vào bộ chạy ONNX; `tts_vieneu.py` tự vá chỗ đó lúc chạy, không cần sửa gói.
+- Dự phòng: xem 7.1.
+- Mạng cần mở: huggingface.co, *.huggingface.co, hf.co, *.hf.co, pypi.org, files.pythonhosted.org.
+
+### D.5 Khi đưa cho AI khác
+
+- AI có chạy mã (Claude Code, Codex…): bảo nó clone repo CreorKit và làm theo `AGENTS.md`. Chỉ được sửa `videos/<slug>/scene.js` và `videos/<slug>/script.json`; không viết bộ dựng mới, không đổi sang công cụ 3D khác.
+- AI chỉ chat: dán phần 0 (đã điền) và phần 1 đến 9 của file này, yêu cầu `script.json` và nếu cần bản nháp `scene.js` theo D.3. Bạn tự chạy `kit/` trên máy.
+- Đừng để AI nói đã dựng hay đã kiểm hình khi nó không chạy được mã.
+
+---
+
+## 0. Phiếu điền chủ đề (điền trước khi dán)
+
+```
+CHỦ ĐỀ:            {{ví dụ: tủ lạnh / bồn rửa bị tắc / ổ cắm nối dài nóng chảy}}
+LOẠI:              {{đồ vật | vấn đề đời thường | hiện tượng | so sánh hai thứ}}
+CÂU HỎI LÕI:       {{câu người xem tự hỏi mà chưa biết đáp án}}
+NGỘ NHẬN PHỔ BIẾN: {{điều nhiều người tin mà sai; để trống nếu không có}}
+SỰ THẬT ĐÃ BIẾT:   {{1 đến 5 dòng, mỗi dòng: sự thật | nguồn (đường dẫn hoặc tên tài liệu)}}
+                   {{để trống thì AI tự tìm, nhưng phải ghi nguồn cho từng dòng}}
+ĐỘ DÀI:            {{60 | 90 | 120}} giây (mặc định 90)
+BỐI CẢNH:          {{bếp | nhà tắm | phòng giặt | phòng khách | ban công | gầm bồn rửa…}}
+NGƯỜI XEM:         {{mặc định: người lớn Việt Nam, không chuyên kỹ thuật, xem trên điện thoại}}
+TÊN KÊNH:          {{tên kênh của bạn, đúng chữ hoa và dấu; để trống thì AI sẽ hỏi}}
+GÓC ĐÃ LÀM RỒI:    {{chủ đề/góc kể mà kênh hoặc bộ này đã làm, để tránh trùng}}
+ĐIỀU CẤM THÊM:     {{ví dụ: không nhắc hãng X; không nói về giá}}
+```
+
+---
+
+## 1. Yêu cầu (dán nguyên văn)
+
+> Bạn là biên kịch và đạo diễn video giải thích khoa học đời thường cho Facebook Reels, TikTok và YouTube Shorts. Hãy làm một video dọc 1080×1920, 30 fps, dài đúng `{{ĐỘ DÀI}}` giây (sai lệch ±10 %), về `{{CHỦ ĐỀ}}`, trả lời `{{CÂU HỎI LÕI}}`.
+>
+> Mục tiêu theo thứ tự ưu tiên: (1) **đúng sự thật**, (2) **người xem ở lại tới câu cuối**, (3) xem xong hiểu được một nguyên lý và nhớ được một con số.
+>
+> Hình là **3D thật** kiểu **cel-shaded**: tô phẳng 2 tông sáng/tối, **viền mực đen quanh mọi vật**, màu pastel, vật **vỏ trong suốt / bổ đôi** để thấy bên trong, đặt trong một căn phòng thật trong nhà. Không làm 2D giả 3D, không chiếu xiên, không cắt giấy.
+>
+> Lời đọc tiếng Việt giọng nam miền Bắc (VieNeu-TTS v3 Turbo, preset "Hải Đăng"), xưng "mình" và "bạn", câu ngắn kiểu trò chuyện, có năng lượng, không giọng đọc bản tin.
+>
+> Viết kịch bản theo **luật giữ chân ở phần 3** và **bảng nhịp ở phần 4**: móc câu trong 3 giây đầu, mỗi 10 đến 15 giây có một "móc lại", ít nhất một câu đố cho người xem đoán trước khi giải, ít nhất một chi tiết bất ngờ có nguồn, một hoặc hai chỗ hài hước gắn với nội dung, và câu kết nối vòng về khung hình đầu.
+>
+> **Giật gân nhưng đúng:** mọi con số, kỷ lục, hậu quả phải có nguồn trong FACTS.md (luật ở phần 2). Không bịa số, không phóng đại, không hứa điều video không trả lời. Bố trí bên trong vật được phép minh hoạ, nhưng phải ghi "BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ".
+>
+> **Tên kênh:** nếu `{{TÊN KÊNH}}` đã điền, hoặc tôi đã cho bạn biết tên kênh của tôi trước đó (trong cuộc trò chuyện này hay trong ghi nhớ của bạn), dùng đúng tên đó và ghi một dòng ở đầu câu trả lời: "Tên kênh trên vật: …". Nếu bạn chưa biết, **hỏi tôi tên kênh trước khi làm bất cứ phần nào khác**, rồi chờ tôi trả lời. Không đoán, không dùng tên kênh tham khảo. Tên kênh được in khéo léo lên bề mặt vật chính theo phần 5.8.
+>
+> Theo đúng thông số hình, chữ, tiếng ở phần 5 đến 7. Không chép logo, tên kênh, thẻ tên kênh, watermark, nhạc, hình hay cảnh quay của kênh khác; chỉ học phong cách (phần 8).
+>
+> Giao theo đúng thứ tự ở phần 1.1. Trước khi dựng cả video, xuất 3 ảnh tĩnh (khung đầu tiên, một cận cảnh, một cảnh rộng cắt lớp) để tôi duyệt kiểu hình.
+
+### 1.1 Những gì phải giao, theo thứ tự
+
+1. **FACTS.md**: bảng sự thật (mẫu ở phần 2.2).
+2. **3 phương án góc kể và tiêu đề**, mỗi phương án 1 dòng: kiểu móc câu (phần 3.2), tiêu đề, vì sao người xem tò mò. Chọn 1 và nói lý do.
+3. **Kịch bản**: bảng `id | nhịp | thiết bị giữ chân | lời đọc | số tiếng | giây ước tính`. Giây ước tính = số tiếng ÷ 4,5 (tốc độ đo được của giọng Hải Đăng).
+4. **Bảng nhịp**: điền mẫu ở phần 4 với mốc giây thật của kịch bản, ghi rõ từng móc lại ở giây nào.
+5. **Danh sách cảnh**: mỗi câu một cảnh, ghi khung (toàn/trung/cận), máy quay, vật chuyển động. Thêm một dòng ghi tên kênh in ở bề mặt nào, cỡ và màu chữ (phần 5.8).
+6. **Chữ trên hình theo thời gian**: tiêu đề, thẻ mục, nhãn bộ phận, ô số, thẻ câu đố, tem SAI/ĐÚNG.
+7. **Tiếng động theo thời gian** (phần 7.2).
+8. **Ảnh bìa và chữ đăng bài**: chữ ảnh bìa, 2 đến 3 dòng mô tả, 1 đến 2 hashtag liên quan, dòng nguồn.
+9. **Tự kiểm tra**: chấm từng mục của phần 9, mục nào chưa đạt thì sửa trước khi giao.
+10. **script.json** theo mẫu ở phần 10.2 (nếu có shell thì dùng file này để đọc lời và dựng).
+
+---
+
+## 2. Luật sự thật: "giật gân nhưng đúng"
+
+### 2.1 Luật
+1. **Không có nguồn thì không có trong video.** Mỗi con số, kỷ lục, hậu quả, so sánh, cơ chế phải có ít nhất một nguồn ghi trong FACTS.md, kèm câu trích ngắn và ngày đọc.
+2. **Thứ tự tin cậy nguồn:** cơ quan nhà nước, tổ chức tiêu chuẩn, trường đại học, bảo tàng > thông số của nhà sản xuất > báo lớn dẫn lại nguồn gốc > blog. Không dùng một mình Wikipedia, diễn đàn, video khác hay câu trả lời của AI. Khi nguồn là của một bên có lợi ích (hãng, nền tảng quảng cáo), ghi rõ điều đó.
+3. **Nói đúng mức chắc chắn của nguồn.** Nguồn nói "khoảng", "ước tính", "thường", "có thể" thì video cũng nói vậy. Không đổi "có thể" thành "chắc chắn". Khi câu móc cần thật ngắn, chữ "ước tính" được đặt trên ô số thay vì trong lời đọc, nhưng không được mất hẳn.
+4. **Làm tròn theo hướng an toàn** và ghi giá trị gốc trong FACTS.md. Đổi đơn vị (°F sang °C, gallon sang lít) thì ghi phép đổi.
+5. **Kỷ lục và chuyện có thật** (ví dụ một sự cố nổi tiếng) phải có ngày, nơi và nguồn. Nói rõ đó là một trường hợp, không biến nó thành "chuyện xảy ra ở mọi nhà".
+6. **Giật gân là chọn sự thật gây ngạc nhiên nhất, không phải nói quá sự thật.** Phóng đại chỉ được dùng như câu đùa rõ ràng là đùa (ví dụ "to bằng mười một chiếc xe buýt", nếu nguồn đưa ra phép so sánh đó; hoặc cảnh tưởng tượng có ghi "GIẢ SỬ").
+7. **Tiêu đề phải được trả lời trong video.** Không câu hỏi treo mà video không giải. Không "bạn sẽ sốc", "99 % người không biết" nếu không có số liệu cho câu đó. Meta ghi rõ tránh nội dung gây hiểu lầm hay câu kéo (baiting).
+8. **Ngộ nhận phải được bác rõ.** Nêu ngộ nhận như một câu hỏi hoặc trong ngoặc kép, rồi đóng tem SAI và giải ngay trong câu sau. Không để câu sai đứng một mình lâu, vì nghiên cứu cho thấy video trình bày ngộ nhận mà không bác lại làm người xem hiểu sai mà vẫn tưởng mình hiểu.
+9. **An toàn:** không hướng dẫn làm việc nguy hiểm (tháo máy đang cắm điện, trộn hoá chất, sửa gas, leo cao). Mẹo cuối video chỉ là việc ai cũng làm an toàn được, hoặc "gọi thợ". Chủ đề sức khoẻ, điện, gas, thực phẩm: lấy nguồn từ cơ quan chuyên môn.
+10. **Không nhãn hiệu:** vật vẽ chung chung, không logo. Số liệu lấy từ một model cụ thể thì ghi "ví dụ: một máy loại …" và để tên model trong FACTS.md, không đọc lên.
+11. **Bố trí bên trong được minh hoạ đơn giản**, nhưng thứ tự, chiều đi của dòng chảy (nước, điện, khí, lực) phải đúng như nguồn. **Vị trí bộ phận chỉ nói cụ thể khi có nguồn** ("nhiều tủ giấu dàn nóng trong thành bên" có nguồn; "ở ngăn đông", "phía sau tủ" không đúng với mọi tủ thì nói "bên trong tủ").
+12. **Suy luận hiển nhiên** (ví dụ "cống ngoài nhà là cống chung") được dùng, nhưng ghi riêng trong FACTS.md ở mục "Suy ra từ nguồn" để người duyệt thấy.
+
+### 2.2 Mẫu FACTS.md
+
+```markdown
+# FACTS: {{CHỦ ĐỀ}}
+Ngày kiểm: {{dd/mm/yyyy}}
+
+| # | Câu dùng trong video (id) | Giá trị trong video | Giá trị gốc + đơn vị | Nguồn (tên, đường dẫn) | Câu trích ngắn | Ghi chú (đổi đơn vị, làm tròn, nguồn có lợi ích?) |
+|---|---|---|---|---|---|---|
+| F1 | L01 | 4 °C | 40 °F | FDA, Refrigerator Thermometers | "keep … at 40 °F or below" | 40 °F = 4,4 °C, làm tròn xuống |
+
+## Câu cơ chế (không có số nhưng phải đúng)
+| # | Câu (id) | Nguồn |
+
+## Suy ra từ nguồn (không phải số liệu)
+- Câu (id): suy luận, dựa trên F…
+
+## Phần minh hoạ (không phải sự thật kỹ thuật)
+- Bố trí bên trong vật, màu sắc, tỉ lệ.
+```
+
+---
+
+## 3. Luật giữ chân người xem (biến nghiên cứu thành luật viết)
+
+### 3.1 Mười lăm luật
+1. **Móc câu trong 3 giây đầu, bằng cả tiếng lẫn hình.** Khung hình đầu tiên đã có vật chính, chuyển động và tiêu đề; câu 1 **tối đa 11 tiếng** để đọc xong trước giây 3 (ở 4,5 tiếng/giây, bắt đầu ở 0,4 s, 12 tiếng đã sang giây 3,1). Không chào hỏi, không giới thiệu kênh, không màn đen.
+2. **Câu 1 tạo một khoảng trống thông tin** người xem muốn lấp: con số nghịch lý, ngộ nhận, câu hỏi đặt cược, hậu quả thật. Cụ thể, không chung chung ("Tủ lạnh không hề tạo ra lạnh" thay vì "Tủ lạnh có nhiều điều thú vị").
+3. **Câu 2 hoặc 3 đặt cược và hứa trả lời:** vì sao điều này đáng biết với chính người xem (tiền điện, mùi hôi, tắc ống, an toàn) và "tới cuối video bạn sẽ biết…". Chỉ hứa điều video trả lời.
+4. **Bổ đôi sớm:** cảnh cắt lớp (vỏ chuyển trong suốt) xảy ra trước giây 10. Đây là cú đổi hình lớn đầu tiên. Nghĩa là **các câu trước câu bổ đôi cộng lại tối đa khoảng 30 tiếng**, thường là 2 hoặc 3 câu.
+5. **Mỗi 10 đến 15 giây một móc lại** (thiết bị ở 3.3): câu hỏi mới, câu đố, con số bất ngờ, đổi cảnh lớn, gag, "nhưng đây mới là chỗ lạ". Thẻ mục mới hay cắt cảnh thường **không** tính là móc lại. Không đoạn nào quá 15 giây chỉ liệt kê bộ phận. Chỗ hay bị hổng nhất là đoạn "cơ chế cuối → Vì vậy → mẹo": đặt cú lật hoặc câu đùa gọi lại vào đó.
+6. **Mở vòng nhỏ trước khi đóng vòng cũ.** Trả lời một câu hỏi thì gieo luôn câu hỏi kế tiếp trong cùng câu hoặc câu sau ("…nhưng hơi lạnh ấy lấy từ đâu ra?"). Câu hỏi lớn nhất (câu hỏi lõi) chỉ được trả lời trọn vẹn ở 75 đến 90 % thời lượng.
+7. **Ít nhất một câu đố "đoán trước khi xem"** ở khoảng 25 đến 45 % thời lượng: 2 hoặc 3 lựa chọn hiện trên hình, đếm ngược 3 giây, máy quay vẫn chuyển động nhẹ, rồi mới giải. Hỏi người xem đoán trước làm họ hiểu sâu hơn khi xem đáp án. **Mỗi lựa chọn sai phải sai theo chính nguồn**; bỏ lựa chọn "nửa đúng" (ví dụ "nước sôi làm nứt ống" có thể đúng với vài loại ống). Lựa chọn sai hay nhất là điều người xem hay tin.
+8. **Chi tiết "đắt" nhất không để dồn về cuối.** YouTube khuyên đưa nội dung hấp dẫn sớm hơn vì người xem giảm dần theo thời gian. Xếp: chi tiết bất ngờ thứ nhất trước giây 20, chi tiết thứ hai ở giữa, chốt nguyên lý ở cuối.
+9. **Hài hước phải gắn với nội dung** (phép so sánh đời thường, nhân hoá bộ phận, cảnh "nếu không có…", tự giễu nhẹ). Không đùa chê bai người, vùng miền, giới tính, nghề nghiệp; không đùa không liên quan. Tối đa 1 gag mỗi 20 giây, mỗi gag 1 câu.
+10. **Một nguyên lý, một con số chính.** Cả video xoay quanh một ý "Vì vậy…" và một con số được nhắc ở đầu và cuối. Bỏ những chi tiết hay nhưng không phục vụ ý chính.
+11. **Câu ngắn, 8 đến 25 tiếng, một ý mỗi câu.** Viết số bằng chữ trong lời đọc ("bốn độ"), trên hình dùng chữ số ("4 °C"). Tránh từ chuyên môn; nếu cần thì gọi tên một lần kèm giải thích bằng lời thường.
+12. **Nói với người xem:** "bạn", câu hỏi tu từ, "thử đoán xem", "để ý chỗ này". Không đọc như sách giáo khoa.
+13. **Hình chỉ đúng chỗ đang nói** (nhãn hiện đúng lúc nhắc tên, máy quay đẩy vào đúng bộ phận). Mỗi câu phải có một thứ đang chuyển động trên hình.
+14. **Kết bằng trả lời câu hỏi lõi với con số chính, rồi một câu nối vòng.** Sau câu trả lời lõi chỉ còn tối đa 2 câu; mẹo và lời khuyên đặt trước câu trả lời hoặc lồng vào giữa video (dạng "đoán con số"). Câu nối vòng làm khung cuối khớp khung đầu (cùng góc máy, cùng vật). Không "cảm ơn đã xem", không "hẹn gặp lại", không kêu gọi bấm theo dõi bằng lời. Có thể có một câu hỏi mở cho bình luận nếu nó thật sự liên quan ("Nhà bạn để tủ lạnh sát tường không?").
+15. **Tổng lời đọc chiếm 70 đến 78 % thời lượng.** Phần còn lại là khoảng thở, dừng câu đố, giữ hình sau câu quan trọng. Ở tốc độ 4,5 tiếng/giây: video 60 s ≈ 190 đến 210 tiếng, 90 s ≈ 285 đến 315 tiếng, 120 s ≈ 380 đến 420 tiếng.
+
+### 3.2 Thực đơn móc câu (chọn 1 cho câu 1, có thể ghép thêm 1 cho câu 2)
+
+| Kiểu | Khi nào dùng | Mẫu câu (thay chỗ trống) | Ví dụ |
+|---|---|---|---|
+| **Nghịch lý con số** | Có một con số nhỏ/lớn bất ngờ | "…mà chỉ tốn …" / "…to bằng …" | "Rửa mười ba bộ bát đĩa mà chỉ tốn chín lít rưỡi nước." |
+| **Phá ngộ nhận** | Có điều nhiều người tin sai | "… không hề …, mà …" | "Nước sôi không thông được ống, nó chỉ đẩy mỡ đi xa hơn." |
+| **Câu đố đặt cược** | Có một câu hỏi có/không hay A/B mà đáp án ngược trực giác | "Nếu …, thì … hay …?" | "Mở toang tủ lạnh giữa trưa hè, phòng mát hơn hay nóng hơn?" |
+| **Hậu quả thật** | Có sự cố, kỷ lục, chi phí có nguồn | "Một …, nặng/dài …, bắt đầu từ …" | "Một khối mỡ nặng một trăm ba mươi tấn bắt đầu từ những cái chảo." |
+| **Bên trong có gì** | Vật quen mà ít ai thấy bên trong | "Dưới/Sau/Trong … có gì?" | "Bên trong ổ cắm nối dài có gì?" |
+| **So sánh hai thứ** | Hai loại quen thuộc khác nhau | "… và …: vì sao khác cả cách dùng?" | "Ấm siêu tốc và nồi trên bếp ga: vì sao đun nước khác nhau?" |
+| **Giả định "Nếu bạn…"** | Cơ chế lộ ra khi bỏ một bộ phận | "Nếu bỏ … đi, chuyện gì xảy ra?" | "Nếu không có đoạn ống cong này, nhà bạn sẽ…" |
+| **Thói quen ai cũng làm** | Thói quen phổ biến gây hại có nguồn | "Việc bạn làm mỗi ngày …" | "Đổ nước sôi theo dầu mỡ để thông ống, thật ra là…" (không mỉa người xem) |
+
+Luật cho tiêu đề trên hình và ảnh bìa: tối đa 2 dòng, tối đa 10 tiếng, một từ khoá trong ô vàng, là câu hỏi hoặc khẳng định ngược đời, khớp đúng câu 1 của lời đọc, và **video trả lời được đúng câu đó**. Ví dụ đã sửa khi thử: "Khối mỡ 130 tấn bắt đầu từ bồn rửa?" khẳng định nhiều hơn nguồn (khối mỡ có cả khăn ướt từ bồn cầu), nên đổi thành "Khối mỡ nặng 130 tấn từ đâu ra?".
+
+### 3.3 Thực đơn thiết bị giữ chân và chỗ đặt
+
+| Nhóm | Thiết bị | Cách làm trên hình và lời | Chỗ đặt tốt nhất | Luật |
+|---|---|---|---|---|
+| **Hóc búa** | Câu đố A/B/C | Hỏi, hiện 2 đến 3 lựa chọn (thẻ câu đố, phần 6), đếm ngược 3 s, "Bạn chọn gì?", rồi giải | 25 đến 45 % | Đáp án phải ngược trực giác nhưng giải được bằng cơ chế trong video |
+| | Đoán con số | "Thử đoán xem… bao nhiêu?", hiện ô "?" rồi lật ra số thật | 15 đến 60 % | Số phải có nguồn |
+| | Câu đố treo | Đặt ở 10 %, giải ở 75 % ("Giữ câu này trong đầu nhé") | đầu và cuối | Chỉ 1 câu treo mỗi video |
+| **Bất ngờ** | Lật ngộ nhận | Thẻ ngộ nhận trong ngoặc kép, tem đỏ SAI, câu giải ngay sau | 10 đến 40 % | Luật 2.1.8 |
+| | Đổi quy mô | Phóng to/thu nhỏ đột ngột, so với vật quen ("bằng 11 xe buýt") | bất kỳ | Phép so sánh lấy từ nguồn hoặc tự tính và ghi phép tính |
+| | Cú lật vai trò | "Thủ phạm thật là…": máy quay quay sang vật không ai ngờ | 40 đến 70 % | Có nguồn |
+| | Đáp án sai hợp lý | Ngay trước khi giải câu đố treo, nói ra đáp án mà người xem đang nghĩ là đúng ("Khoan đã… vậy thì phòng phải giữ nguyên chứ?"), rồi "Chưa đâu." và giải | 65 đến 80 % | Rất hợp làm móc lại ở đoạn cuối; đáp án sai phải là suy luận tự nhiên từ phần đã giải thích |
+| **Giật gân / kịch tính** | Hậu quả thật | Cảnh "nếu cứ thế mãi": vật xấu đi theo thời gian (tua nhanh), ô số tăng dần | 50 đến 70 % | Chỉ hậu quả có nguồn; không doạ |
+| | Đếm ngược / chạy đua | Ô số đếm, đồng hồ, mực nước dâng tới vạch đỏ | bất kỳ | Thời gian thật hoặc ghi "TUA NHANH" |
+| | Đặt cược cá nhân | "Chuyện này đang xảy ra trong ống nhà bạn" | 0 đến 15 % | Chỉ nói khi đúng với hầu hết nhà |
+| **Hài hước** | So sánh đời thường | "Giống như bạn đổ mồ hôi cho đỡ nóng" | cạnh câu cơ chế khó | Phép so sánh phải đúng về khoa học |
+| | Nhân hoá bộ phận | Bộ phận "làm việc chăm chỉ", máy quay rung nhẹ, tiếng "hự" | gag ngắn ≤ 2 s | Không thêm mắt mũi, giữ phong cách bộ |
+| | Cảnh "nếu không có…" | Bỏ bộ phận đi, mọi thứ hỏng theo kiểu hoạt hình (nước phun ngược, mùi bay lên) | giữa video | Ghi "GIẢ SỬ" ở ô ý chính |
+| | Đóng băng + tiếng đĩa xước | Hình dừng 0,4 s, tiếng xước, câu "Khoan đã." | ngay trước cú lật | Tối đa 1 lần mỗi video |
+| | Gọi lại câu đùa | Nhắc lại một hình ảnh đùa đã dùng ở đầu, gắn vào mẹo ("mỡ đã thích bám thì cho nó bám vào tờ giấy") | phần mẹo, kết | Câu đùa gốc phải xuất hiện trước đó ít nhất 30 s |
+| **Nhịp** | Đổi cảnh lớn | Toàn cảnh ↔ cận cảnh, đổi góc 90° | mỗi 3 đến 6 s | Cắt thẳng, không chuyển mờ |
+| | Thẻ mục mới | "2 · NÉN KHÍ" trượt vào | đầu mỗi phần | Đánh số để người xem thấy tiến độ |
+| | Kết nối vòng | Câu cuối dẫn về câu đầu, khung cuối giống khung đầu | 100 % | Xem luật 3.1.14 |
+
+Mã thiết bị dùng trong cột "thiết bị giữ chân" và trong `script.json` (trường `device`): `moc-cau`, `dat-cuoc-ca-nhan`, `cau-do-treo`, `cau-do-abc`, `dem-nguoc`, `doan-so`, `lat-ngo-nhan`, `bat-ngo`, `doi-quy-mo`, `lat-vai-tro`, `dap-an-sai-hop-ly`, `hau-qua`, `tua-nhanh`, `so-sanh-doi-thuong`, `nhan-hoa`, `neu-khong-co`, `dong-bang`, `goi-lai`, `doi-hinh-lon`, `the-muc` (không tính là móc lại), `ket-noi-vong`.
+
+Mật độ tối thiểu trong video 90 giây: 1 móc câu, 1 câu đố, 2 chi tiết bất ngờ, 1 đến 2 gag, 1 hậu quả/đặt cược, 5 đến 7 lần móc lại, 1 kết nối vòng. Tối đa: không quá 1 câu đố treo, không quá 1 lần đóng băng, không quá 3 tem SAI/ĐÚNG.
+
+---
+
+## 4. Bảng nhịp mẫu (thay mốc giây theo độ dài)
+
+### 4.1 Bản 90 giây (mặc định)
+
+| # | Nhịp | Giây | Ngân sách tiếng | Lời đọc làm gì | Thiết bị giữ chân | Hình |
+|---|---|---|---|---|---|---|
+| 1 | Móc câu | 0,0 đến 3,0 | ≤ 11 | Câu 1: khoảng trống thông tin (3.2) | móc câu | khung đầu đã có vật, tiêu đề, chuyển động |
+| 2 | Đặt cược + lời hứa | 3 đến 8 | 8 đến 20 | Vì sao đáng biết với bạn; "tới cuối video…" | đặt cược cá nhân | đẩy máy quay vào vật |
+| 3 | Bổ đôi | 5 đến 10 | ~8 (trước nó tổng ≤ 30) | "Mình bổ đôi … ra xem nhé." | đổi hình lớn | vỏ chuyển trong suốt |
+| 4 | Phần 1 cơ chế | 8 đến 28 | 60 đến 90 | 3 đến 5 câu, đi theo dòng chảy | bất ngờ 1 trước giây 20; so sánh đời thường; đoán con số | thẻ mục 1, nhãn |
+| 5 | Câu đố | 28 đến 42 | 25 đến 30 + dừng 3 s | Hỏi, 2 đến 3 lựa chọn, đếm ngược, giải | hóc búa | thẻ câu đố, đếm ngược 3 s |
+| 6 | Phần 2 cơ chế | 42 đến 60 | 55 đến 75 | 3 đến 4 câu | gag 1; móc lại ở ~45 | thẻ mục 2 và 3 |
+| 7 | Cú lật / hậu quả | 60 đến 72 | 30 đến 40 | "Nhưng…" / "Nếu cứ thế mãi…" | giật gân hoặc bất ngờ 2 | đổi quy mô, ô số |
+| 8 | Vì vậy | 72 đến 78 | 18 đến 22 | Chốt nguyên lý trong 1 câu | ô ý chính | cảnh rộng, cả vòng chạy |
+| 9 | Mẹo / áp dụng | 78 đến 82 (hoặc lồng vào nhịp 4) | 0 đến 30 | 1 việc an toàn bạn làm được ngay | gọi lại câu đùa | cận vật thật |
+| 10 | Trả lời lõi + nối vòng | 80 đến 86 | 25 đến 35 | Trả lời câu hỏi lõi (ở 75 đến 90 %), rồi tối đa 1 câu nối về câu 1 | đáp án sai hợp lý ngay trước; kết nối vòng | khung giống khung đầu |
+| 11 | Ghi chú nguồn | 86 đến 90 | 0 | (im lặng) | | dải nguồn cuối |
+
+Tổng ngân sách 90 s: khoảng 285 đến 315 tiếng. Hai bản thử ra 88,4 s với 295 tiếng và 95,1 s với 318 tiếng (bản sau sát trần 99 s).
+
+### 4.2 Bản 60 giây
+Gộp nhịp 4 và 6 thành một phần cơ chế (3 đến 4 câu), câu đố ở 15 đến 25 s, cú lật ở 35 đến 42 s, "Vì vậy" ở 42 đến 48 s, bỏ nhịp 9, kết ở 48 đến 56 s, nguồn 56 đến 60 s. Móc lại 4 lần.
+
+### 4.3 Bản 120 giây
+Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm một câu đố đoán con số ở khoảng 60 %, thêm một gag. Móc lại 8 đến 9 lần. Không vượt 3 phút: các reel giải thích 3D nhiều lượt xem mà tác giả quan sát dài khoảng 2 đến 3 phút, nhưng mỗi phút thêm cần thêm một lý do để ở lại.
+
+---
+
+## 5. Phong cách hình 3D (cố định cho cả bộ)
+
+### 5.1 Khung hình và dòng thời gian
+
+| Mục | Giá trị |
+|---|---|
+| Kích thước | 1080×1920 (9:16), 30 fps |
+| Mỗi câu lời đọc | một cảnh 3 đến 6 s |
+| **Đầu video** | **khung đầu tiên là hình đầy đủ có tiêu đề, không mờ từ đen**; lời đọc bắt đầu ở 0,4 s (không mờ từ đen, để móc câu tới ngay) |
+| Khoảng lặng giữa 2 câu cùng cảnh | 0,45 s |
+| Khoảng lặng khi đổi cảnh | 0,85 s |
+| Giữ thêm sau câu quan trọng | 0,6 đến 1,4 s (câu có hình cần nhìn, câu "Vì vậy…") |
+| Dừng câu đố | 3,0 s sau câu hỏi (đếm ngược 3-2-1) |
+| Cuối video | giữ 4,0 đến 4,5 s sau câu cuối (dải nguồn), khung cuối khớp khung đầu, mờ ra đen 0,5 s |
+
+Đọc lời trước, đo độ dài từng câu, rồi mới dựng dòng thời gian theo độ dài thật. Không ép giọng cho khớp hình.
+
+### 5.2 Tô màu (shader)
+- Ánh sáng một hướng, vector hướng tới nguồn sáng (-0,55; 0,85; 0,65).
+- 2 tông: `lit = smoothstep(0,02; 0,10; dot(N, L))`. Mặt tối = màu gốc × (0,80; 0,81; 0,88). Không bóng đổ, không phản chiếu, không ánh kim.
+- Mặt hướng lên sáng thêm: màu × (0,96 + 0,06 × max(N.y, 0)).
+- Hoạ tiết chỉ bằng shader: gạch ô 15 cm, ronde tối hơn 14 %; sàn ván, đường kẻ tối hơn 10 %. Không dùng ảnh texture.
+- MSAA 4 mẫu.
+
+### 5.3 Viền mực
+- Inverted hull, đẩy đỉnh ra theo pháp tuyến **tính bằng pixel màn hình**. Màu #292B36.
+- Độ dày: đồ lớn, thân vật 3,5 px; bộ phận 2,7 đến 3,0 px; đồ nhỏ cầm tay 3,0 px; lưới, giọt, sợi 1,6 đến 1,8 px; sàn và tường không viền.
+- Vật trong suốt vẫn có viền, độ đậm = min(1; độ trong × 2,2). Ống tròn: pháp tuyến hướng ra ngoài (ống đen đặc là thứ tự đỉnh ngược).
+
+### 5.4 Bảng màu (hex)
+
+**Bối cảnh (giữ nguyên):**
+
+| Nhóm | Màu |
+|---|---|
+| Nền ngoài cảnh | #F7F3EC |
+| Sàn ván | #EAD8BB |
+| Tường gạch | #E3EFE9 |
+| Tủ dưới | #BCD6EE, khe #A9C7E3, chân #8E9AA6 |
+| Tủ trên | #F6F1E7 |
+| Mặt bàn | #F4EDE2 |
+| Tay nắm, quai | #4A4F5C |
+| Chậu cây | #E98D6C, lá #8FCF9A |
+
+**Vật chính: chọn theo vai trò, không theo tên vật:**
+
+| Vai trò | Màu |
+|---|---|
+| Vỏ ngoài (trong suốt khi cắt lớp) | #DFE6EE, độ đục 1,0 khi đóng, 0,13 khi cắt lớp |
+| Lòng, khoang inox | #D6E0E9, đáy #BFCBD6, tối #C9D3DC |
+| Bảng điều khiển | #4B5263, nút #9EC3E6, nút nguồn #E2504A, màn số nền #22262F chữ #7FE3C8 |
+| Bộ phận chuyển động, bơm, quạt, cánh | #7FB2DC hoặc #8CC0EC; mô tơ #A7B3BF |
+| Bộ phận nóng, đun, toả nhiệt | #F0955A (sáng thêm cam khi đang nóng) |
+| Bộ phận xả, thải, nguy cơ | #F19A8A |
+| Van, công tắc, điện | #F5C95A |
+| Ống mềm / ống cứng | #8A96A3 / #E7ECF1 |
+| Lưới, giá | #9AA8B6 |
+| Đồ dùng trong nhà (đĩa, cốc, bát, ly) | đĩa #FBFBF8 viền #5D9BE0, cốc #F7D47E, bát #F4B3AA, ly #D4EEF8 |
+
+**Dòng chảy và chất:**
+
+| Chất | Màu |
+|---|---|
+| Nước sạch | #4FB2F0 |
+| Nước nóng | pha 25 đến 30 % về #F07F8F (vẫn đọc là xanh) |
+| Nước bẩn / vụn | #B49A6A / #9A6338 |
+| Khí, môi chất lạnh | #9FD8F5 |
+| Khí, môi chất nóng | #F59A7A |
+| Dầu mỡ lỏng / mỡ đông | #F2D98A / #EFE6C4 |
+| Hơi nước | trắng, trong suốt 55 % |
+| Dòng điện (nếu cần thấy) | chấm #FFD34D chạy theo dây |
+
+**Màu nhấn:** đỏ #E2504A (cảnh báo, tem SAI), xanh dương #3D7FE0 (thẻ mục, chữ cái câu đố), vàng #FFD34D (từ khoá, con số chính, đếm ngược), xanh lá #43B97F (tem ĐÚNG, đáp án đúng).
+
+Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi vào bảng này kèm vai trò, và dùng lại ở các video sau.
+
+### 5.5 Bối cảnh và vật thể
+- Một căn phòng thật, đơn giản, theo `{{BỐI CẢNH}}`: sàn ván hoặc gạch, tường gạch ô, vài đồ nội thất màu ở bảng trên, một chậu cây. Không người thật; nếu cần người, chỉ dùng bàn tay đơn giản cùng phong cách.
+- Vật chính chung chung, **không nhãn hiệu**, kích thước thật (ghi kích thước vào FACTS.md nếu lấy từ nguồn).
+- Cắt lớp: vỏ chuyển dần sang trong suốt khi nói "bổ đôi" (khoảng 1,3 s). Bên trong để đặc.
+- Bố cục thoáng: không để vật trước che bộ phận đang nói. Bị che thì đổi góc máy.
+- Dựng từ khối đơn giản: hộp, trụ, cầu, vật tiện tròn, ống uốn theo đường cong.
+
+### 5.6 Chuyển động
+- Chất lỏng, khí: chuỗi giọt/cầu nhỏ (bán kính 7 đến 9 mm tỉ lệ thật) chạy theo đường ống, cách nhau 3 cm, 0,4 đến 0,55 m/s, có "đầu dòng" tiến dần.
+- Tia phun: 6 giọt mỗi lỗ, cong nhẹ do trọng lực, chu kỳ 0,38 s.
+- Vật quay: 2,6 rad/s (vật thứ hai quay ngược, nhanh hơn 15 %).
+- Mực dâng/rút 2 đến 3 s. Bộ phận nóng sáng lên 0,8 s. Hơi bay lên, mờ dần.
+- Tua nhanh (hậu quả theo thời gian): lớp bám dày dần, ô số tăng, có chữ "TUA NHANH" ở ô ý chính.
+
+### 5.7 Máy quay
+- Phối cảnh, góc nhìn dọc 32° (cận) đến 42° (toàn).
+- Trong cảnh: đẩy chậm và lia nhẹ, nội suy smoothstep. Giữa cảnh: cắt thẳng. Xen toàn, trung, cận.
+- Bộ phận ở đáy: đặt máy quay thấp hơn đáy, nhìn qua vỏ trong suốt.
+- Vùng an toàn: vật chính trong y 700 đến 1700 px; phía trên dành cho tiêu đề, thẻ mục, phụ đề.
+- Khung đầu và khung cuối dùng **cùng vị trí máy quay** để video lặp lại mượt khi nền tảng phát lại.
+
+### 5.8 Tên kênh trên bề mặt vật (khẳng định bản quyền)
+
+Tên kênh của bạn được **in lên một bề mặt có thật trong cảnh**, như logo của hãng sản xuất trên đồ vật, không dán chữ nổi lên khung hình như watermark.
+
+- **Lấy tên ở đâu:** trường `"channel"` trong `script.json`, đúng từng chữ hoa, chữ thường, dấu. Nếu chưa biết, AI phải hỏi (phần 1); không đoán, không dùng tên kênh tham khảo.
+- **Đặt ở đâu, theo thứ tự ưu tiên:**
+  1. Trên **vật chính**, ở mặt trước mà người xem nhìn thẳng vào trong cảnh toàn và trung, và **không nằm trên vỏ sẽ trong suốt**. Ví dụ: bảng điều khiển máy rửa bát hay máy giặt, mép trên cửa tủ lạnh, viền trước chậu rửa, thân ấm, đế quạt.
+  2. Nếu vật chính không có mặt phẳng nào như vậy (giọt nước, khối mỡ, dòng điện…): trên một vật phụ gắn với vật chính trong cảnh, ví dụ nắp cống, hộp đựng, tờ lịch trên tường.
+  3. Nếu 3 giây đầu không có vật chính, được thêm **một** chỗ in thứ hai trên một vật của cảnh mở đầu. Không quá 2 chỗ trong cả video.
+- **Trông thế nào:** chữ in phẳng, font Be Vietnam Pro 800, một màu lấy từ bảng 5.4 tương phản với bề mặt (bề mặt tối thì chữ #F4EDE2, bề mặt sáng thì chữ #3B3F4D). Có thể đặt trong một thẻ bo góc có viền mực, như bảng tên máy. Chữ được tô 2 tông theo ánh sáng như bề mặt dưới nó, không phát sáng, không chuyển động riêng.
+- **Cỡ:** chiều cao chữ cái hoa từ 18 đến 40 px trong cảnh toàn, đọc được trên điện thoại nhưng không lấn bộ phận đang nói. Chiếm không quá 1/3 bề ngang mặt đặt nó.
+- **Không che:** nhãn, ô số, phụ đề không đè lên tên kênh quá 1 câu liền; bộ phận đang được giải thích không bị tên kênh che.
+- **Trong lời đọc và chữ trên hình:** không đọc tên kênh, không thêm watermark hay thẻ tên kênh ở góc khung. Chỉ có tên in trên vật, và dòng nguồn cuối video nếu bạn muốn.
+- **Trong mã:** `nameplate(TL.channel, bề_ngang, {ink, plate, maxHeight})` trong `kit/web/toon.js` (D.3, bước 9). Thiếu `"channel"` thì không vẽ gì và `render.mjs check` cảnh báo.
+
+---
+
+## 6. Chữ trên hình (vẽ bằng Canvas trong cùng trang Three.js, đè lên hình 3D)
+
+Font **Be Vietnam Pro** (OFL): ExtraBold cho mọi chữ, SemiBold cho ghi chú nhỏ. Chữ nhãn IN HOA, đủ dấu.
+
+| Thành phần | Thông số |
+|---|---|
+| **Tiêu đề mở đầu** | 2 dòng ở y 230 và 330, cỡ 76, chữ trắng viền #2A2C36 dày 14 px. Từ khoá dòng 2 trong ô vàng #FFD34D bo góc 16, viền 4 px, chữ tối; ô kéo ra trong 0,5 s. **Hiện ngay từ khung 0**, giữ tới hết câu 2. |
+| **Phụ đề karaoke** | Giữa, chân chữ y 640, cỡ 92, cách chữ 26 px. Đã đọc trắng, sắp đọc xám #B8BEC7, viền tối 16 px. Mỗi lần 1 đến 3 tiếng, ngắt ở dấu câu. Nhóm mới bật 90 % → 100 % trong 0,18 s. Không hiện dấu câu. |
+| **Nhãn bộ phận** | Viên thuốc trắng, cao 54, chữ cỡ 30 tối, viền 3,5 px. Đường chỉ dẫn 3 px, chấm đầu trắng viền tối bán kính 8. Bật có nảy (vượt 18 %) 0,35 s, mờ ra 0,3 s. Hiện đúng lúc nhắc tên, giữ 2 đến 3 s. Neo theo toạ độ 3D chiếu lên màn hình. |
+| **Thẻ mục** | Viên thuốc #3D7FE0 ở x 56, y 220, cao 62, viền 3,5 px, chấm trắng bên trái, chữ trắng cỡ 32, trượt vào từ trái 60 px. Dạng "1 · TÊN PHẦN". |
+| **Ô số / ô ý chính** | Bo góc 18, nền #2A2C36 chữ trắng (hoặc nền vàng chữ tối cho con số chính), cỡ 36 đến 48, viền 3,5 px. Ô ý chính ở y 1760. Con số neo cạnh vật. |
+| **Thẻ câu đố** (mới) | 2 hoặc 3 viên thuốc trắng xếp dọc, giữa màn hình, bắt đầu y 760, cao 84, rộng tối đa 880, cách nhau 24, viền 3,5 px. Bên trái mỗi viên là hình tròn #3D7FE0 bán kính 30 chứa chữ A/B/C trắng cỡ 34; chữ lựa chọn cỡ 40. Trượt vào lần lượt cách nhau 0,15 s. Khi giải: viên đúng chuyển nền #43B97F chữ trắng và phóng 106 %; viên sai mờ còn 40 %. Trong lúc thẻ câu đố hiện, không có nhãn bộ phận. |
+| **Đếm ngược** (mới) | Vòng tròn bán kính 46 ở x 960, y 250, viền vàng #FFD34D dày 8 px chạy hết vòng trong 1 s, số 3-2-1 trắng cỡ 52 viền tối ở giữa. |
+| **Thẻ ngộ nhận + tem** (mới) | Thẻ trắng bo góc 18 ở y 1500, chữ tối cỡ 38 trong ngoặc kép. Tem: chữ nhật bo góc 12, nghiêng -8°, nền #E2504A ("SAI") hoặc #43B97F ("ĐÚNG"), chữ trắng cỡ 64, viền tối 5 px, đặt chồng góc phải thẻ; bật từ 130 % xuống 100 % trong 0,25 s. |
+| **Ô "?"** (mới) | Như ô số, nền vàng, chữ "?" cỡ 60; khi lật, xoay quanh trục dọc 0,3 s thành con số thật. |
+| **Ghi chú minh hoạ** | "BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ", SemiBold 22, tối 70 %, góc dưới phải, cách lề 40 px, khi đang cắt lớp. Cảnh tưởng tượng: "GIẢ SỬ" trong ô ý chính. |
+| **Ghi chú nguồn cuối** | Dải tối 60 % ở y 1740 đến 1920, 2 dòng SemiBold 30 chữ trắng: "Nguồn: …" (tên tổ chức, không đường dẫn dài). |
+
+Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc lệch ngang; không quá 2 nhãn cùng lúc; không nhãn hay ô trống chữ; không đặt câu dài lên hình ngoài phụ đề (lời đã nói thì hình chỉ ghi tên và số).
+
+---
+
+## 7. Âm thanh (cố định cho cả bộ)
+
+### 7.1 Giọng đọc
+- VieNeu-TTS v3 Turbo, preset **"Hải Đăng"** (nam, Bắc, tự nhiên), 48 kHz, ONNX trên CPU. Tốc độ đo được trên một video thử 88 giây: **4,5 tiếng/giây**.
+- Đọc từng câu thành một file. Cắt lặng ngưỡng 0,01, giữ 10 ms trước, 25 ms sau. Chuẩn hoá đỉnh 0,80.
+- Câu hỏi và câu đùa: viết sao cho giọng tự lên giọng (kết bằng "?", "…nhỉ?", "đấy"). Không chèn ký hiệu cảm xúc vào văn bản.
+- Dự phòng khi không tải được model: giọng nữ Piper vi_VN-vais1000-medium qua sherpa-onnx 1.13.8, tốc độ 0,88. Không dùng vi_VN-25hours_single-low (mất dấu thanh).
+
+### 7.2 Nhạc và tiếng động (tự tổng hợp, không dùng nhạc có bản quyền)
+- Nhạc: hợp âm C–G–Am–F, 96 bpm, pad và nốt gảy. Nhỏ hơn giọng 18 đến 20 dB, hạ thêm 55 % khi có giọng (cửa sổ 0,25 s). Mờ vào 0,3 s (không 1,5 s, vì video vào thẳng móc câu), mờ ra 2,5 s. Giọng và nhạc cùng có mặt ngay từ đầu.
+- Tiếng động theo vật: nước (nhiễu lọc dải 400 đến 3000 Hz), bơm/mô tơ (ù 100/200 Hz), "tách" khi van/công tắc bật.
+- Tiếng động cho thiết bị giữ chân (mới):
+
+| Lúc | Tiếng | Cách tổng hợp |
+|---|---|---|
+| Cắt cảnh lớn, thẻ mục trượt vào | vút ngắn | nhiễu trắng lọc dải quét 800 → 4000 Hz trong 0,25 s, −18 dB |
+| Nhãn, thẻ câu đố bật lên | "pốp" | sin 600 Hz giảm nhanh về 300 Hz, 60 ms |
+| Đếm ngược | tích | xung 1,2 kHz 15 ms mỗi giây, nhạc nền hạ còn −30 dB trong lúc đếm |
+| Đáp án đúng, tem ĐÚNG | "ding" | sin 880 + 1320 Hz, tắt dần 0,6 s |
+| Tem SAI | "bùm" thấp | sin 110 Hz + nhiễu, 0,2 s |
+| Đóng băng hài | đĩa xước | nhiễu lọc dải quét 3000 → 300 Hz trong 0,3 s, nhạc dừng hẳn 0,4 s |
+| Con số lật ra | "xoẹt" + ding nhẹ | như vút ngắn rồi ding −6 dB |
+
+- Tiếng động không lấn giọng: mọi tiếng hiệu ứng ≤ −12 dB so với giọng. Tổng 48 kHz stereo, đỉnh ≤ 0,95.
+
+---
+
+## 8. Không sao chép, không vi phạm
+
+- Học phong cách (nhịp, bố cục, cách kể) của kênh tham khảo, **không chép**: logo, tên kênh, thẻ tên kênh, watermark, nhạc, giọng, ảnh bìa, kịch bản nguyên văn, hình hay cảnh quay.
+- Không đăng lại hay ghép đoạn video của người khác. Meta hạ phân phối nội dung đăng lại không phải tự làm, và trang hướng dẫn Reels khuyên tránh watermark và font của bên thứ ba.
+- Không nhãn hiệu của hãng nào trên vật. Chỉ được in **tên kênh của chính bạn** theo 5.8. Không dùng tên hãng trong lời đọc, trừ khi chủ đề bắt buộc và có nguồn.
+- Font, model giọng, model nhận dạng giọng: chỉ dùng loại có giấy phép cho phép (Be Vietnam Pro OFL; VieNeu, Piper, Whisper theo giấy phép của từng dự án).
+- Không đưa vào Git: giọng đọc, video, model, dữ liệu dự án.
+- AI không tự đăng bài, không gửi file ra ngoài. Đăng là việc của bạn.
+
+---
+
+## 9. Kiểm tra trước khi giao
+
+### 9.1 Kiểm tra giữ chân người xem (chấm từng mục, ghi giây)
+1. Khung 0 đã có vật chính, tiêu đề và chuyển động; không màn đen.
+2. Câu 1 ≤ 11 tiếng, đọc xong trước giây 3, tạo khoảng trống thông tin cụ thể.
+3. Tiêu đề trên hình, câu 1 và chữ ảnh bìa nói cùng một điều.
+4. Lời hứa ở câu 2 hoặc 3 được trả ở phần kết (ghi id câu trả lời).
+5. Cắt lớp trước giây 10.
+6. Bất ngờ thứ nhất trước giây 20.
+7. Liệt kê các móc lại kèm giây; không khoảng nào giữa hai móc lại dài hơn 15 s.
+8. Có câu đố với 2 đến 3 lựa chọn, dừng 3 s, giải bằng cơ chế trong video; mỗi lựa chọn sai đều sai theo nguồn.
+9. Câu hỏi lõi được trả lời trọn ở 75 đến 90 % thời lượng, không sớm hơn.
+10. Hài hước: 1 đến 2 gag, gắn với nội dung, không chê bai ai.
+11. Không câu nào dài quá 25 tiếng; không đoạn nào quá 15 s chỉ liệt kê bộ phận.
+12. Tổng lời đọc 70 đến 78 % thời lượng.
+13. Sau câu trả lời lõi tối đa 2 câu. Khung cuối khớp khung đầu; câu cuối nối về câu 1; không "cảm ơn đã xem".
+14. Đọc thử to cả kịch bản: câu nào nghe như sách giáo khoa thì viết lại.
+
+### 9.2 Kiểm tra sự thật
+15. Mỗi con số, kỷ lục, cơ chế trong lời đọc và trên hình đều có dòng trong FACTS.md (ghi id câu).
+16. Mức chắc chắn trong lời đọc khớp với nguồn; đổi đơn vị và làm tròn có ghi.
+17. Mỗi ngộ nhận đều có tem SAI và câu bác ngay sau.
+18. Không có lời khuyên nguy hiểm; mẹo cuối an toàn.
+19. Giật gân không vượt quá sự thật; tiêu đề không câu kéo.
+
+### 9.3 Kiểm tra hình, chữ, tiếng, file
+20. 3 ảnh tĩnh được duyệt trước khi render cả video.
+21. Không ô trống: mọi nhãn, ô số, màn hình đều có nội dung.
+22. Không che: bộ phận đang nói thấy rõ, đầu chỉ dẫn chạm đúng bộ phận.
+23. Chữ không đè nhau (phụ đề, nhãn, thẻ mục, ô ý chính, thẻ câu đố). Kiểm tra ảnh tĩnh ở giữa mỗi câu.
+24. Viền và màu: không ống, lưới đen đặc; chất lỏng đọc đúng màu.
+25. Nhãn hiện đúng lúc nhắc tên; karaoke khớp tiếng.
+26. Lời đọc qua nhận dạng giọng nói (Whisper small, tiếng Việt), câu lỗi trên 15 % thì nghe lại và sửa.
+27. Âm thanh: giọng rõ, nhạc và tiếng động không lấn, đỉnh ≤ 0,95.
+28. File: H.264 + AAC, 1080×1920, 30 fps, độ dài khớp dòng thời gian (ffprobe).
+29. Bản quyền: không logo, watermark, nhạc, hình của kênh khác; vật không nhãn hiệu của hãng.
+30. Tên kênh: đúng từng chữ với `"channel"`, in trên bề mặt vật chính (hoặc chỗ thay thế ở 5.8), đọc được ở cảnh toàn trên ảnh mẫu, không bị nhãn hay phụ đề che quá 1 câu, không có watermark ở góc khung.
+
+---
+
+## 10. Dành cho AI có shell (Claude Code, Codex…) đã clone repo
+
+### 10.1 Các bước
+1. Đọc `AGENTS.md`, file này và 2 ví dụ trong `examples/`. Làm trong một thư mục mới cho chủ đề: `python3 tools/new_video.py <slug>` (tên không dấu, nối bằng gạch), rồi `cd videos/<slug>`. Không sửa `examples/` hay video khác.
+2. Tìm và đọc nguồn (WebSearch/WebFetch), viết FACTS.md. Không đủ nguồn cho một ý thì bỏ ý đó.
+3. Nếu chưa biết tên kênh (phần 0 trống, người dùng chưa từng nói), hỏi người dùng rồi chờ. Viết 3 phương án góc kể, chọn 1, viết kịch bản và `script.json` (10.2). Chạy `python3 ../../tools/estimate.py script.json`: nó ước lượng mốc giây từng câu (4,5 tiếng/giây, cùng khoảng lặng như `timeline.py`) và kiểm câu 1, giây bổ đôi, vị trí câu đố, khoảng dài nhất giữa hai móc lại, tỉ lệ lời đọc, vị trí câu trả lời lõi. Sửa kịch bản tới khi đạt hết và độ dài lệch không quá 10 %. `python3 ../../tools/tables.py script.json` in sẵn bảng kịch bản và bảng chữ trên hình dạng Markdown.
+4. Chấm phần 9.1 và 9.2 trên kịch bản. Gửi kịch bản và bảng nhịp cho người dùng nếu họ muốn duyệt nội dung trước.
+5. Cài đặt (D.4), chạy `node ../../kit/render.mjs check` (thêm `--gpu` nếu có card). Đọc lời bằng `python3 ../../kit/tts_vieneu.py script.json voice`, chạy lại `python3 ../../tools/estimate.py script.json --dur voice/dur.json` với độ dài thật, rồi `python3 ../../kit/timeline.py`.
+6. Sửa `scene.js` trong thư mục video (đã chép từ `kit/scene_template.js`), thay phần `OBJECT` theo D.3. Chỉ dùng Three.js; không đổi sang công cụ 3D khác. Không sửa `kit/web/toon.js` và `kit/web/overlay.js` cho riêng một video; cần thành phần chữ mới thì thêm vào `overlay.js` và ghi vào phần 6 để cả bộ dùng chung.
+7. Xuất 3 ảnh tĩnh bằng `node ../../kit/render.mjs still <giây> <file.png>` (khung 0, một cận cảnh, một cảnh rộng cắt lớp), gửi duyệt, chờ đồng ý rồi mới render cả video.
+8. `sh ../../kit/build.sh ten-video.mp4` (thêm `GPU=1` phía trước nếu có card): dựng 4 tiến trình Chromium song song, trộn tiếng (`kit/mix.py`), ghép MP4. Chạy phần 9.3, báo kết quả kèm các mục chưa kiểm được.
+
+### 10.2 Mẫu script.json
+`kit/timeline.py` đọc `id`, `scene`, `text`, `hold`, cùng `title`, `end_note` và `channel` (tên kênh in trên vật, 5.8); lời bắt đầu ở 0,4 s. `scene.js` (từ `kit/scene_template.js`) và `kit/web/camera.js` đọc thêm `beat`, `shot` và `state`. `kit/web/overlay.js` đọc `onscreen`, `kit/mix.py` đọc `onscreen`, `device` và `sfx`.
+
+```json
+{
+  "title": "Dòng 1 tiêu đề | dòng 2 có [từ khoá]",
+  "channel": "{{TÊN KÊNH}}",
+  "core_question": "{{CÂU HỎI LÕI}}",
+  "end_note": "Nguồn: … Bố trí bên trong chỉ minh hoạ.",
+  "lines": [
+    {"id": "L01", "scene": "hook", "beat": "moc-cau", "device": ["cau-do-dat-cuoc"],
+     "text": "Lời đọc, số viết bằng chữ.", "hold": 0,
+     "onscreen": [{"type": "title"}, {"type": "number", "text": "4 °C", "anchor": "nhiet-ke"}],
+     "facts": ["F1"]},
+    {"id": "L06", "scene": "quiz", "beat": "cau-do", "device": ["cau-do-abc"],
+     "text": "…Bạn chọn gì?", "hold": 3.0,
+     "onscreen": [{"type": "quiz", "options": ["A. MÁT HƠN", "B. NÓNG HƠN", "C. KHÔNG ĐỔI"], "answer": "B"}, {"type": "countdown", "s": 3}]}
+  ]
+}
+```
+
+Giá trị `type` trong `onscreen`: `title`, `section` (thẻ mục), `label` (nhãn bộ phận), `number` (ô số), `idea` (ô ý chính), `quiz`, `quiz_reveal`, `countdown`, `myth` (thẻ ngộ nhận, kèm `stamp`: `SAI` hoặc `ĐÚNG`), `mystery` (ô "?" lật ra `text`), `note` ("GIẢ SỬ", "TUA NHANH").
+
+Trường thêm, không bắt buộc:
+- Trong mỗi mục `onscreen`:
+  - `at`: số giây sau khi câu bắt đầu thì mục hiện ra.
+  - `until`: id của câu mà mục được giữ tới hết câu đó.
+  - `anchor`: tên điểm neo trong `ANCHORS`. Hoặc dùng `x`, `y`: toạ độ màn hình.
+  - `off`: `[dx, dy]` vị trí nhãn so với điểm neo.
+  - `style`: `yellow` hoặc `dark` cho ô số.
+  - `stamp_at`: số giây trước khi tem hiện ra.
+  - `flip_at`: số giây trước khi ô "?" lật ra.
+- Ở mức câu:
+  - `shot`: `wide`, `medium`, `close` hoặc `low`.
+  - `state`: ví dụ `{"flow": 1, "hot": 1, "spin": 0}`. Giá trị đổi dần trong 0,6 s và giữ cho tới khi câu khác đổi.
+  - `sfx`: ví dụ `[{"type": "ding", "at": 0.2}]`. Loại tiếng: `ding`, `pop`, `whoosh`, `tick`, `thud`, `scratch`.
+
+Mục `title` chỉ đặt ở câu 1. Trong `end_note`, dùng `|` nếu muốn tự chia 2 dòng; không có `|` thì mã tự ngắt dòng.
+
+### 10.3 Công cụ và cài đặt
+Xem phần D: quy trình (D.2), dựng vật mới (D.3), cài đặt, CPU hay card đồ hoạ, và giọng đọc (D.4). Nếu máy chặn tải Chromium bằng biến môi trường, làm theo D.4: hỏi chủ máy, không tìm đường khác. Bộ mã Three.js đã dựng thử ảnh tĩnh và một đoạn ngắn trên CPU; với vật mới vẫn phải xuất 3 ảnh mẫu và so với phần 5 trước khi dựng cả video.
+
+---
+
+## 11. Nguồn nghiên cứu (đọc ngày 13/12/2026)
+
+Cách đọc: số liệu của nền tảng (Meta, TikTok) phần lớn đo trên **quảng cáo** và là tương quan, không phải thí nghiệm; dùng làm hướng, không hứa kết quả. Nghiên cứu học tập đo việc hiểu và nhớ, không đo lượt xem.
+
+| Luật trong file | Nguồn và điều nguồn nói |
+|---|---|
+| 3.1.1, 3.1.8 | [YouTube Help, "Measure key moments for audience retention"](https://support.google.com/youtube/answer/9314415?hl=en): chỉ số "Intro" là tỉ lệ người còn xem sau 30 giây đầu; xem "dips" để biết chỗ người xem bỏ đi; nếu "top moments" nằm muộn, nên đưa nội dung hấp dẫn lên sớm hơn. |
+| 3.1.1 | [Social Media Today, 02/12/2025, dẫn nghiên cứu của Meta và Toluna](https://www.socialmediatoday.com/news/meta-shares-reels-tips-for-marketers/806808/): quảng cáo Reels có móc câu bằng cả hình và tiếng có khả năng lọt nhóm 20 % tốt nhất cao gấp 1,5 lần; kết hợp lời nói và nhạc gấp 2,0 lần. |
+| 3.3, 8 | [Facebook for Creators, Reels best practices](https://creators.facebook.com/reels-best-practices-tips-tricks): reel phổ biến có mở, thân, kết rõ hoặc có móc câu hay điểm "trả thưởng" như tiết lộ, câu chốt, cú lật; tránh watermark và font của bên thứ ba; tránh nội dung câu kéo. |
+| 8 | [Meta Newsroom, 03/2026, "Rewarding Original Creators on Facebook"](https://about.fb.com/news/2026/03/rewarding-original-creators-on-facebook/.): nội dung đăng lại không phải tự làm bị hạ ưu tiên ở Feed và Reels. |
+| 3.1.1, 3.3 | [TikTok, Creative Codes (05/2023)](https://www.tiktok.com/business/library/Creative_Codes_May_2023.pdf), số liệu Marketing Science trên quảng cáo: 90 % tác động ghi nhớ quảng cáo nằm trong 6 giây đầu; hồi hộp sớm trong câu chuyện tăng 16 % thời gian xem; yếu tố bất ngờ liên quan tỉ lệ xem hết cao gấp 1,7 lần. |
+| 3.1.1, 6 | [TikTok Newsroom, 22/10/2025](https://newsroom.tiktok.com/scroll-stopping-tips-from-top-tiktok-creators?lang=en-GB): nhà sáng tạo khuyên mở bằng móc câu, không vòng vo, và dùng phụ đề. |
+| 3.1.2, 3.1.6 | Loewenstein (1994), "The Psychology of Curiosity", Psychological Bulletin; tóm tắt và mở rộng tại [Golman và Loewenstein, CMU](https://www.cmu.edu/dietrich/sds/docs/golman/golman_loewenstein_curiosity.pdf): tò mò sinh ra khi người ta nhận ra một khoảng trống trong điều mình biết. |
+| 3.1.2, 3.1.7 | [Gruber, Gelman, Ranganath (2014), Neuron 84(2)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4252494): câu trả lời cho câu hỏi gây tò mò được nhớ tốt hơn (70,6 % so với 54,1 %), và vẫn hơn sau một ngày. |
+| 3.1.6 | [Ghibellini và Meier (2025), Humanities and Social Sciences Communications](https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html): phân tích gộp không thấy lợi thế ghi nhớ việc dang dở ("hiệu ứng Zeigarnik"), nhưng có xu hướng muốn quay lại hoàn thành. Vì vậy file này dựa vào khoảng trống tò mò, không dựa vào "Zeigarnik". |
+| 2.1.8, 3.3 | [Muller và Sharma (2007)](https://openjournals.library.sydney.edu.au/IISME/article/view/6345): nêu ngộ nhận phổ biến rồi giải giúp người học vượt qua ngộ nhận. [Kulgemeyer và Wittwer (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC8932681/): video giải thích dựa trên ngộ nhận làm người xem hiểu sai nhiều hơn mà vẫn tự tin như nhóm xem video đúng. |
+| 3.1.7 | [SERC Carleton, "The Prediction Step"](https://serc.carleton.edu/sp/library/demonstrations/predict.html), dẫn Crouch (2004): người học đoán kết quả trước khi xem thí nghiệm hiểu tốt hơn rõ rệt. |
+| 3.1.9 | [Zhou và Lee (2025), Frontiers in Psychology](https://pmc.ncbi.nlm.nih.gov/articles/PMC11814177/): hài hước gắn với nội dung giúp học tốt nhất; hài không liên quan cho kết quả lẫn lộn; hài công kích gây hại. |
+| 3.1.10, 3.1.12, 6 | [Mayer (2023), Research-based principles for designing multimedia instruction](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf): bỏ chi tiết thừa (coherence), làm nổi điều chính (signaling), nhãn đặt cạnh hình (spatial contiguity), lời nói cùng lúc với hình (temporal contiguity), giọng trò chuyện (personalization). |
+| 3.1.11, 4.3 | [Guo, Kim, Rubin (2014), Learning at Scale](https://www.cs.rochester.edu/hci/pubs/pdfs/edX-MOOC-video-production-and-engagement_LAS-2014.pdf): độ dài là yếu tố mạnh nhất; người xem gắn bó hơn khi người nói nhanh và nhiệt tình. |
+| 3.2, 4.3 | Quan sát riêng của tác giả (13/12/2026) trên các reel giải thích 3D về đồ gia dụng có nhiều lượt xem: hay dùng móc so sánh, phá ngộ nhận, "bên trong có gì", dài khoảng 2 đến 3 phút. Không phải nghiên cứu, chỉ để định hướng. |

@@ -1,0 +1,11 @@
+{
+  "name": "creor-kit",
+  "private": true,
+  "type": "module",
+  "description": "Creor Studio: Three.js toon scene rendered frame by frame in headless Chromium",
+  "dependencies": {
+    "three": "0.187.0",
+    "playwright-core": "1.66.0",
+    "@fontsource/be-vietnam-pro": "5.3.1"
+  }
+}

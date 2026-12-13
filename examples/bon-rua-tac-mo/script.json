@@ -1,0 +1,356 @@
+{
+ "title": "Khối mỡ nặng | [130 tấn] từ đâu ra?",
+ "channel": "",
+ "core_question": "Vì sao bồn rửa bị tắc dù không vứt rác, và dội nước sôi có thông được không?",
+ "end_note": "Nguồn: London Museum (khối mỡ Whitechapel, 9/2017); TCEQ, Texas. Bố trí đường ống chỉ minh hoạ.",
+ "lines": [
+  {
+   "id": "L01",
+   "scene": "hook",
+   "beat": "moc-cau",
+   "device": [
+    "moc-cau",
+    "doi-quy-mo"
+   ],
+   "text": "Khối mỡ này nặng một trăm ba mươi tấn.",
+   "onscreen": [
+    {
+     "type": "title"
+    },
+    {
+     "type": "number",
+     "text": "≈ 130 TẤN (ƯỚC TÍNH)",
+     "anchor": "khoi-mo"
+    }
+   ],
+   "facts": [
+    "F1"
+   ]
+  },
+  {
+   "id": "L02",
+   "scene": "hook",
+   "beat": "dat-cuoc",
+   "device": [],
+   "text": "Nó kết lại từ mỡ nấu ăn và khăn ướt.",
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "id": "L03",
+   "scene": "sink",
+   "beat": "dat-cuoc",
+   "device": [
+    "dat-cuoc-ca-nhan",
+    "cau-do-treo"
+   ],
+   "text": "Bản nhỏ của nó có thể nằm ngay dưới bồn rửa nhà bạn.",
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L04",
+   "scene": "sink",
+   "beat": "bo-doi",
+   "device": [
+    "doi-hinh-lon"
+   ],
+   "text": "Mình bổ đôi gầm bồn ra xem nhé.",
+   "hold": 0.4
+  },
+  {
+   "id": "L05",
+   "scene": "pour",
+   "beat": "co-che-1",
+   "device": [
+    "the-muc"
+   ],
+   "text": "Dầu mỡ còn nóng thì lỏng, trôi tuột xuống ống rất ngoan.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "1 · ĐỔ XUỐNG"
+    },
+    {
+     "type": "label",
+     "text": "DẦU MỠ NÓNG",
+     "anchor": "dong-mo"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L06",
+   "scene": "pipe",
+   "beat": "co-che-1",
+   "device": [
+    "so-sanh-doi-thuong"
+   ],
+   "text": "Nhưng ống thì mát. Mỡ nguội đi và đông lại, y như lớp mỡ trên nồi canh để qua đêm.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "2 · NGUỘI & ĐÔNG"
+    },
+    {
+     "type": "label",
+     "text": "MỠ ĐÔNG",
+     "anchor": "thanh-ong"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L07",
+   "scene": "pipe",
+   "beat": "co-che-1",
+   "device": [
+    "nhan-hoa"
+   ],
+   "text": "Lúc nóng thì hiền, nguội rồi là bám thành ống dai như đỉa.",
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L08",
+   "scene": "pipe",
+   "beat": "co-che-1",
+   "device": [
+    "tua-nhanh"
+   ],
+   "text": "Vụn thức ăn trôi qua thì dính vào, lớp mỡ dày thêm, lòng ống hẹp dần.",
+   "onscreen": [
+    {
+     "type": "label",
+     "text": "VỤN THỨC ĂN",
+     "anchor": "vun"
+    },
+    {
+     "type": "note",
+     "text": "TUA NHANH"
+    }
+   ],
+   "facts": [
+    "F5"
+   ]
+  },
+  {
+   "id": "L09",
+   "scene": "quiz",
+   "beat": "cau-do",
+   "device": [],
+   "text": "Nhiều người nghĩ cứ dội nước sôi theo là mỡ tan, trôi sạch."
+  },
+  {
+   "id": "L10",
+   "scene": "quiz",
+   "beat": "cau-do",
+   "device": [
+    "cau-do-abc",
+    "dem-nguoc"
+   ],
+   "text": "Vậy dội nước sôi thì chuyện gì xảy ra? Bạn chọn đi.",
+   "hold": 3.0,
+   "onscreen": [
+    {
+     "type": "quiz",
+     "options": [
+      "A. MỠ TAN, TRÔI SẠCH",
+      "B. MỠ TRÔI XA HƠN RỒI MỚI ĐÔNG",
+      "C. CHẲNG ẢNH HƯỞNG GÌ"
+     ],
+     "answer": "B"
+    },
+    {
+     "type": "countdown",
+     "s": 3
+    }
+   ]
+  },
+  {
+   "id": "L11",
+   "scene": "far",
+   "beat": "giai-do",
+   "device": [
+    "lat-ngo-nhan"
+   ],
+   "text": "Đáp án là B. Nước nóng chỉ làm mỡ chảy xa hơn. Tới đoạn ống nguội phía sau, nó lại đông y như cũ.",
+   "onscreen": [
+    {
+     "type": "quiz_reveal"
+    },
+    {
+     "type": "myth",
+     "text": "“DỘI NƯỚC SÔI LÀ SẠCH”",
+     "stamp": "SAI"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L12",
+   "scene": "far",
+   "beat": "co-che-2",
+   "device": [
+    "the-muc"
+   ],
+   "text": "Từ ống nhà bạn, nó ra cống chung, nơi mỡ của rất nhiều nhà dồn lại.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "3 · RA CỐNG CHUNG"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L13",
+   "scene": "sewer",
+   "beat": "co-che-2",
+   "device": [
+    "lat-vai-tro"
+   ],
+   "text": "Và ở đây, khăn ướt mới là thủ phạm giấu mặt. Chúng làm bộ khung cho mỡ bám vào.",
+   "onscreen": [
+    {
+     "type": "label",
+     "text": "KHĂN ƯỚT",
+     "anchor": "khan"
+    }
+   ],
+   "facts": [
+    "F2",
+    "F5"
+   ]
+  },
+  {
+   "id": "L14",
+   "scene": "fatberg",
+   "beat": "cu-lat",
+   "device": [
+    "doan-so"
+   ],
+   "text": "Thử đoán xem, khối mỡ tìm thấy ở Luân Đôn năm hai nghìn mười bảy dài bao nhiêu?",
+   "hold": 1.0,
+   "onscreen": [
+    {
+     "type": "mystery",
+     "text": "> 250 M",
+     "anchor": "khoi-mo"
+    }
+   ],
+   "facts": [
+    "F1"
+   ]
+  },
+  {
+   "id": "L15",
+   "scene": "fatberg",
+   "beat": "cu-lat",
+   "device": [
+    "doi-quy-mo",
+    "hau-qua"
+   ],
+   "text": "Hơn hai trăm năm mươi mét, nặng ngang mười một chiếc xe buýt hai tầng.",
+   "onscreen": [
+    {
+     "type": "number",
+     "text": "= 11 XE BUÝT 2 TẦNG",
+     "anchor": "xe-buyt"
+    }
+   ],
+   "facts": [
+    "F1",
+    "F3"
+   ]
+  },
+  {
+   "id": "L16",
+   "scene": "wide",
+   "beat": "vi-vay",
+   "device": [],
+   "text": "Vì vậy, mỡ đổ xuống ống không biến mất. Nó chỉ đi xa hơn, rồi đông lại ở chỗ khác.",
+   "hold": 1.0,
+   "onscreen": [
+    {
+     "type": "idea",
+     "text": "MỠ KHÔNG MẤT, CHỈ ĐI XA RỒI ĐÔNG"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L17",
+   "scene": "tip",
+   "beat": "meo",
+   "device": [
+    "goi-lai",
+    "nhan-hoa"
+   ],
+   "text": "Mỡ đã thích bám, thì cho nó bám vào tờ giấy lau chảo, đừng cho bám vào ống.",
+   "onscreen": [
+    {
+     "type": "idea",
+     "text": "LAU CHẢO BẰNG GIẤY"
+    }
+   ],
+   "facts": [
+    "F6"
+   ]
+  },
+  {
+   "id": "L18",
+   "scene": "tip",
+   "beat": "meo",
+   "device": [],
+   "text": "Còn dầu thừa, đổ vào hộp kín rồi bỏ thùng rác.",
+   "onscreen": [
+    {
+     "type": "idea",
+     "text": "DẦU THỪA → HỘP KÍN → THÙNG RÁC"
+    }
+   ],
+   "facts": [
+    "F6"
+   ]
+  },
+  {
+   "id": "L19",
+   "scene": "end",
+   "beat": "tra-loi-loi",
+   "device": [
+    "lat-ngo-nhan"
+   ],
+   "text": "Và lần tới ống chảy chậm, đừng vội dội nước sôi.",
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L20",
+   "scene": "end",
+   "beat": "ket-noi-vong",
+   "device": [
+    "ket-noi-vong"
+   ],
+   "text": "Khối mỡ một trăm ba mươi tấn kia cũng kết lại từ chính những thứ như thế.",
+   "facts": [
+    "F1",
+    "F2"
+   ]
+  }
+ ]
+}

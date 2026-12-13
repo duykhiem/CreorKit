@@ -1,0 +1,53 @@
+// Creor Studio — page that renders one frame at a time, at an exact time t (no clock, no animation loop).
+// Loads /timeline.json and the video's own /scene.js (copied from kit/scene_template.js), draws the 3D with
+// Three.js into an off-screen WebGL canvas, copies it onto the visible 2D canvas and draws the text on top.
+// kit/render.mjs calls window.renderFrame(t) from headless Chromium and pipes the PNGs to ffmpeg.
+import * as THREE from 'three';
+import * as K from './toon.js';
+import * as UI from './overlay.js';
+import { cameraAt, shotList } from './camera.js';
+
+try {
+  THREE.ColorManagement.enabled = false;                       // hex values go to the screen unchanged
+  const TL = await (await fetch('/timeline.json', { cache: 'no-store' })).json();
+  const S = await import('/scene.js');
+  const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });   // MSAA
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
+  await document.fonts.load('800 40px "Be Vietnam Pro"', 'Ắ ư');
+  await document.fonts.load('600 30px "Be Vietnam Pro"', 'Ắ ư');
+  const world = S.build({ THREE, K, TL });                     // after the fonts: the nameplate draws text
+  scene.background = new THREE.Color(world.background || '#f7f3ec');
+  scene.add(world.root);
+  const SHOT = shotList(TL.lines);
+
+  const out = document.getElementById('out'); out.width = W; out.height = H;
+  const ctx = out.getContext('2d');
+  const v = new THREE.Vector3();
+  const project = p => { v.set(p[0], p[1], p[2]).project(cam); return [(v.x * 0.5 + 0.5) * W, (1 - (v.y * 0.5 + 0.5)) * H]; };
+
+  window.renderFrame = (t, type = 'image/png') => {
+    const st = world.update(t) || {};
+    const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
+    cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+    renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, 0, 0);
+    const lastT0 = TL.lines[TL.lines.length - 1].t0;
+    UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
+    return out.toDataURL(type, 0.95);
+  };
+  window.glInfo = () => {
+    const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info');
+    return { renderer: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+             webgl2: renderer.capabilities.isWebGL2, samples: gl.getParameter(gl.SAMPLES),
+             font800: document.fonts.check('800 40px "Be Vietnam Pro"', 'Ắ'), font600: document.fonts.check('600 30px "Be Vietnam Pro"', 'Ắ'),
+             duration: TL.duration, lines: TL.lines.length, channel: TL.channel || null };
+  };
+  window.READY = true;
+} catch (e) {
+  window.ERROR = String(e && e.stack || e);
+}

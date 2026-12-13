@@ -1,0 +1,349 @@
+{
+ "title": "Mở toang tủ lạnh | phòng có [mát hơn]?",
+ "channel": "",
+ "core_question": "Mở toang cửa tủ lạnh thì căn phòng mát hơn hay nóng hơn, và vì sao?",
+ "end_note": "Nguồn: FDA; Penn State EGEE 102; Đại học Illinois (Q&A Vật lý); IKEA; HyperPhysics. Bố trí bên trong chỉ minh hoạ.",
+ "lines": [
+  {
+   "id": "L01",
+   "scene": "hook",
+   "beat": "moc-cau",
+   "device": [
+    "moc-cau",
+    "cau-do-treo"
+   ],
+   "text": "Mở toang tủ lạnh, phòng mát hơn hay nóng hơn?",
+   "onscreen": [
+    {
+     "type": "title"
+    }
+   ],
+   "facts": [
+    "F6"
+   ]
+  },
+  {
+   "id": "L02",
+   "scene": "hook",
+   "beat": "dat-cuoc",
+   "device": [],
+   "text": "Đoán trước đi, cuối video có đáp án."
+  },
+  {
+   "id": "L03",
+   "scene": "reveal",
+   "beat": "bo-doi",
+   "device": [
+    "doi-hinh-lon"
+   ],
+   "text": "Mình bổ đôi chiếc tủ ra xem nhé.",
+   "hold": 0.4
+  },
+  {
+   "id": "L04",
+   "scene": "reveal",
+   "beat": "co-che-1",
+   "device": [
+    "lat-ngo-nhan"
+   ],
+   "text": "Bất ngờ đầu tiên: tủ lạnh không hề tạo ra hơi lạnh.",
+   "onscreen": [
+    {
+     "type": "myth",
+     "text": "“TỦ LẠNH TẠO RA LẠNH”",
+     "stamp": "SAI"
+    }
+   ],
+   "facts": [
+    "F1"
+   ]
+  },
+  {
+   "id": "L05",
+   "scene": "reveal",
+   "beat": "co-che-1",
+   "device": [
+    "nhan-hoa"
+   ],
+   "text": "Nó chỉ khuân hơi nóng trong ruột tủ, rồi đem đổ ra ngoài.",
+   "facts": [
+    "F1"
+   ]
+  },
+  {
+   "id": "L06",
+   "scene": "evap",
+   "beat": "co-che-1",
+   "device": [
+    "the-muc"
+   ],
+   "text": "Khuân bằng một chất chạy vòng trong ống, gọi là môi chất lạnh.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "1 · BAY HƠI"
+    },
+    {
+     "type": "label",
+     "text": "MÔI CHẤT LẠNH",
+     "anchor": "ong"
+    }
+   ],
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "id": "L07",
+   "scene": "evap",
+   "beat": "co-che-1",
+   "device": [
+    "so-sanh-doi-thuong"
+   ],
+   "text": "Bên trong tủ, nó bay hơi ở dàn lạnh và hút nhiệt, y như mồ hôi bay hơi làm da bạn mát đi.",
+   "onscreen": [
+    {
+     "type": "label",
+     "text": "DÀN BAY HƠI",
+     "anchor": "dan-bay-hoi"
+    }
+   ],
+   "facts": [
+    "F2",
+    "F3"
+   ]
+  },
+  {
+   "id": "L08",
+   "scene": "temp",
+   "beat": "co-che-1",
+   "device": [
+    "doan-so"
+   ],
+   "text": "Thử đoán xem: ngăn mát nên lạnh cỡ nào?",
+   "hold": 1.0,
+   "onscreen": [
+    {
+     "type": "mystery",
+     "text": "≤ 4 °C",
+     "anchor": "ngan-mat"
+    }
+   ]
+  },
+  {
+   "id": "L09",
+   "scene": "temp",
+   "beat": "co-che-1",
+   "device": [
+    "hau-qua"
+   ],
+   "text": "Bốn độ trở xuống. Vì ở nhiệt độ phòng, vi khuẩn gây ngộ độc có thể tăng gấp đôi sau mỗi hai mươi phút.",
+   "onscreen": [
+    {
+     "type": "number",
+     "text": "×2 / 20 PHÚT",
+     "anchor": "do-an"
+    }
+   ],
+   "facts": [
+    "F7",
+    "F8"
+   ]
+  },
+  {
+   "id": "L10",
+   "scene": "quiz",
+   "beat": "cau-do",
+   "device": [],
+   "text": "Giờ môi chất đang ôm đầy nhiệt, mà ngoài phòng lại nóng hơn nó."
+  },
+  {
+   "id": "L11",
+   "scene": "quiz",
+   "beat": "cau-do",
+   "device": [
+    "cau-do-abc",
+    "dem-nguoc"
+   ],
+   "text": "Muốn nó nhả nhiệt ra phòng, máy phải làm gì? Bạn chọn đi.",
+   "hold": 3.0,
+   "onscreen": [
+    {
+     "type": "quiz",
+     "options": [
+      "A. LÀM NÓ LẠNH THÊM",
+      "B. NÉN CHO NÓ NÓNG HƠN PHÒNG",
+      "C. CHẲNG CẦN LÀM GÌ"
+     ],
+     "answer": "B"
+    },
+    {
+     "type": "countdown",
+     "s": 3
+    }
+   ]
+  },
+  {
+   "id": "L12",
+   "scene": "comp",
+   "beat": "giai-do",
+   "device": [
+    "lat-vai-tro"
+   ],
+   "text": "Đáp án là B. Máy nén bóp chặt môi chất, làm nó nóng hơn cả không khí trong phòng.",
+   "onscreen": [
+    {
+     "type": "quiz_reveal"
+    },
+    {
+     "type": "section",
+     "text": "2 · NÉN NÓNG"
+    },
+    {
+     "type": "label",
+     "text": "MÁY NÉN",
+     "anchor": "may-nen"
+    }
+   ],
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "id": "L13",
+   "scene": "cond",
+   "beat": "co-che-2",
+   "device": [
+    "the-muc"
+   ],
+   "text": "Nhiệt tự chảy từ chỗ nóng sang chỗ lạnh, nên giờ nó mới chịu nhả nhiệt ra ngoài.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "3 · NHẢ NHIỆT"
+    }
+   ],
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "id": "L14",
+   "scene": "cond",
+   "beat": "co-che-2",
+   "device": [
+    "bat-ngo"
+   ],
+   "text": "Nhiều tủ giấu dàn nhả nhiệt ngay trong thành bên, nên sờ hông tủ thấy ấm là bình thường.",
+   "onscreen": [
+    {
+     "type": "label",
+     "text": "DÀN NÓNG TRONG THÀNH TỦ",
+     "anchor": "thanh-ben"
+    }
+   ],
+   "facts": [
+    "F4"
+   ]
+  },
+  {
+   "id": "L15",
+   "scene": "valve",
+   "beat": "co-che-2",
+   "device": [
+    "the-muc"
+   ],
+   "text": "Nhả xong, nó qua một chỗ thắt hẹp, tụt áp, lạnh buốt trở lại, rồi quay vào trong tủ.",
+   "onscreen": [
+    {
+     "type": "section",
+     "text": "4 · TỤT ÁP"
+    },
+    {
+     "type": "label",
+     "text": "ỐNG MAO",
+     "anchor": "ong-mao"
+    }
+   ],
+   "facts": [
+    "F2"
+   ]
+  },
+  {
+   "id": "L16",
+   "scene": "twist",
+   "beat": "cu-lat",
+   "device": [
+    "dong-bang",
+    "cau-do-treo"
+   ],
+   "text": "Khoan đã. Tủ chỉ khuân nhiệt từ chỗ này sang chỗ kia, vậy mở cửa ra thì phòng phải giữ nguyên chứ?",
+   "hold": 0.6
+  },
+  {
+   "id": "L17",
+   "scene": "twist",
+   "beat": "cu-lat",
+   "device": [
+    "hau-qua"
+   ],
+   "text": "Chưa đâu. Phần điện máy nén ăn vào cũng biến thành nhiệt, đổ thêm ra phòng.",
+   "onscreen": [
+    {
+     "type": "idea",
+     "text": "NHIỆT ĐỔ RA > NHIỆT LẤY VÀO"
+    }
+   ],
+   "facts": [
+    "F5"
+   ]
+  },
+  {
+   "id": "L18",
+   "scene": "wide",
+   "beat": "vi-vay",
+   "device": [],
+   "text": "Vì vậy, tủ lạnh là một cái bơm nhiệt, và nhiệt nó đổ ra luôn nhiều hơn nhiệt nó lấy vào.",
+   "hold": 1.0,
+   "onscreen": [
+    {
+     "type": "idea",
+     "text": "BƠM NHIỆT: TRONG → NGOÀI"
+    }
+   ],
+   "facts": [
+    "F1",
+    "F5"
+   ]
+  },
+  {
+   "id": "L19",
+   "scene": "open",
+   "beat": "tra-loi-loi",
+   "device": [
+    "lat-ngo-nhan"
+   ],
+   "text": "Mở toang cửa, hơi lạnh có tràn ra thật. Nhưng tính trung bình cả phòng, nhiệt độ lại tăng.",
+   "hold": 0.6,
+   "onscreen": [
+    {
+     "type": "myth",
+     "text": "“MỞ TỦ CHO MÁT PHÒNG”",
+     "stamp": "SAI"
+    }
+   ],
+   "facts": [
+    "F6"
+   ]
+  },
+  {
+   "id": "L20",
+   "scene": "end",
+   "beat": "ket-noi-vong",
+   "device": [
+    "ket-noi-vong"
+   ],
+   "text": "Nên muốn mát phòng thì bật quạt, còn tủ lạnh thì cứ đóng cửa cho nó khuân nhiệt."
+  }
+ ]
+}
