@@ -146,9 +146,9 @@ export function tube(points, radius, color, opts, sharp = false) {
 /** Channel name printed on a surface, like a maker's logo (PROMPT.md 5.8).
  *  A flat plane of `width` metres facing +Z, shaded with the same two tones as the part under it, so it
  *  sits in light or shadow like real print. Place it 1.5 mm in front of the surface and rotate it to the face.
- *  opts: ink (text colour, default a darker shade of the surface), plate (badge colour, null = printed straight
- *  on the surface), prefix (e.g. '© '), weight (800 or 600), alpha, maxHeight (metres: shrinks the plate to fit a
- *  narrow strip). Needs the font loaded first (main.js does). */
+ *  opts: surface (hex of the face it sits on: the ink becomes a shade of it), ink (explicit text colour),
+ *  prefix (e.g. '© '), weight (default 700), alpha (default 0.5: faint), maxHeight (metres, default 0.03).
+ *  No backing plate: `plate` is ignored. Needs the font loaded first (main.js does). */
 const NFS = /* glsl */`
 uniform sampler2D map; uniform float alpha; uniform vec3 L;
 varying vec3 v_w; varying vec3 v_n; varying vec3 v_l; varying vec2 v_uv;
@@ -160,27 +160,31 @@ void main(){
   gl_FragColor = vec4(c, t.a*alpha);
 }`;
 const NVS = VS.replace('varying vec3 v_l;', 'varying vec3 v_l; varying vec2 v_uv;').replace('v_l = position;', 'v_l = position; v_uv = uv;');
-export function nameplate(text, width, { ink = '#3b3f4d', plate = null, prefix = '', weight = 800, alpha = 1, maxHeight = Infinity } = {}) {
+export function nameplate(text, width, { surface = null, ink = null, plate = null, prefix = '', weight = 700, alpha = 0.5, maxHeight = 0.03 } = {}) {
+  // Channel name printed straight on a surface like a small maker's mark (PROMPT.md 5.8): no backing plate,
+  // small, partly transparent, toned to the surface. `surface` = hex of the face it sits on; the ink is then a
+  // darker (light face) or lighter (dark face) shade of it. `plate` is no longer drawn (it read as a black box).
+  if (plate && !nameplate.warned) { nameplate.warned = true; console.warn('nameplate: "plate" is ignored (PROMPT.md 5.8: no backing plate)'); }
+  if (!ink) {
+    if (surface) {
+      const v = hx(surface), lum = 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z;
+      const k = lum > 0.5 ? 0.62 : 1.0, mix = lum > 0.5 ? 0 : 0.45;           // light face: darker shade; dark face: towards white
+      const c = [v.x, v.y, v.z].map(x => Math.round(255 * Math.min(1, x * k + (1 - x * k) * mix)));
+      ink = '#' + c.map(x => x.toString(16).padStart(2, '0')).join('');
+    } else ink = '#3b3f4d';
+  }
   const label = (prefix + (text || '')).trim();
-  const W = 1024, pad = plate ? 70 : 12, m0 = makeCanvas(16, 16).getContext('2d');
+  const W = 1024, pad = 12, m0 = makeCanvas(16, 16).getContext('2d');
   let size = 220; m0.font = `${weight} ${size}px "Be Vietnam Pro"`;
   size = Math.min(size, size * (W - 2 * pad) / Math.max(1, m0.measureText(label).width));
-  const H = Math.ceil(size * 1.55 + (plate ? 60 : 0)), cv = makeCanvas(W, H), c = cv.getContext('2d');
-  if (plate) {                                                    // rounded badge
-    const r = H * 0.28; c.fillStyle = plate; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, r); c.fill();
-    c.lineWidth = 8; c.strokeStyle = OUTLINE_INK; c.stroke();
-  }
+  const H = Math.ceil(size * 1.55), cv = makeCanvas(W, H), c = cv.getContext('2d');
   c.font = `${weight} ${size}px "Be Vietnam Pro"`; c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(label, W / 2, H / 2 + size * 0.04);
   width = Math.min(width, maxHeight * W / H);
   const m = printed(cv, width, { alpha });
-  m.userData.text = label;
+  m.userData.text = label; m.userData.baseAlpha = alpha;
   return m;
 }
-
-/** Any 2D canvas printed on a flat plane `width` metres wide facing +Z (labels, stickers, dials, rating plates).
- *  Shaded with the same two tones as the surface under it. Place it 1.5 mm in front of that surface.
- *  Used by nameplate() and by parts.js sticker(). */
 export function printed(cv, width, { alpha = 1 } = {}) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -190,7 +194,7 @@ export function printed(cv, width, { alpha = 1 } = {}) {
     new THREE.ShaderMaterial({ uniforms: u, vertexShader: NVS, fragmentShader: NFS, side: THREE.DoubleSide,
                                transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   keepNormalMatrix(m); m.renderOrder = 1;
-  m.userData.setAlpha = a => { u.alpha.value = a; m.visible = a > 0.005; };
+  m.userData.setAlpha = a => { u.alpha.value = a * alpha; m.visible = a > 0.005; };   // fades scale the printed opacity
   m.userData.height = h;
   return m;
 }

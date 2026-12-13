@@ -101,7 +101,7 @@ export function build({ THREE, K, M, TL }) {
   // front trim above the freezer door, opaque, with the channel name (PROMPT.md 5.8)
   add(rbox(XL + 0.002, XR - 0.002, 1.705, YT - 0.002, ZF, ZF + 0.05, 0.01, P.panel, { outline: OL.part }));
   at(vent(0.10, 0.026, 5, '#22262f', {}, true), XR - 0.09, 1.727, ZF + 0.051);
-  if (TL.channel) at(nameplate(TL.channel, 0.30, { ink: P.brand, maxHeight: 0.03 }), -0.10, 1.7275, ZF + 0.0515);
+  if (TL.channel) at(nameplate(TL.channel, 0.16, { surface: P.panel, maxHeight: 0.022 }), -0.10, 1.7275, ZF + 0.0515);
 
   // ================================================================ doors (hinged on the right edge)
   function door(y0, y1, handleY, handleLen) {
