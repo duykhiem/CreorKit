@@ -4,6 +4,7 @@
 // kit/render.mjs calls window.renderFrame(t) from headless Chromium and pipes the PNGs to ffmpeg.
 import * as THREE from 'three';
 import * as K from './toon.js';
+import * as M from './parts.js';
 import * as UI from './overlay.js';
 import { cameraAt, shotList } from './camera.js';
 
@@ -20,7 +21,7 @@ try {
   const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
   await document.fonts.load('800 40px "Be Vietnam Pro"', 'Ắ ư');
   await document.fonts.load('600 30px "Be Vietnam Pro"', 'Ắ ư');
-  const world = S.build({ THREE, K, TL });                     // after the fonts: the nameplate draws text
+  const world = S.build({ THREE, K, M, TL });                     // after the fonts: the nameplate draws text
   scene.background = new THREE.Color(world.background || '#f7f3ec');
   scene.add(world.root);
   const SHOT = shotList(TL.lines);

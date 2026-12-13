@@ -1,6 +1,6 @@
 # Prompt dùng chung: video giải thích 3D cel-shaded, dọc 9:16, lời đọc tiếng Việt, giữ chân người xem
 
-Phiên bản 1.7, 13/12/2026 (1.7: dựng hình bằng Node, không cần trình duyệt; 1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
+Phiên bản 1.8, 13/12/2026 (1.8: model chi tiết hơn bằng `kit/web/parts.js`, D.6; 1.7: dựng hình bằng Node, không cần trình duyệt; 1.2: sửa sau 2 lần thử, xem cuối mỗi file ví dụ; 1.3: thêm phần D về bộ mã `kit/`; 1.4: dựng 3D chỉ bằng Three.js; 1.5: in tên kênh lên bề mặt vật chính, AI hỏi tên kênh nếu chưa biết, đã dựng thử ảnh mẫu; 1.6: đóng gói thành repo CreorKit, mỗi video một thư mục `videos/<slug>/`, thêm `tools/new_video.py` và `tools/setup_voice.py`). Khuôn dùng cho **mọi đồ vật, hiện tượng hay vấn đề đời thường**, có cách giữ chân người xem (hài hước, bất ngờ, giật gân mà đúng, câu đố). Đã thử trên 2 chủ đề: `examples/tu-lanh/` (đồ vật) và `examples/bon-rua-tac-mo/` (vấn đề đời thường). Công cụ kiểm nhịp: `tools/estimate.py`. Mã dựng 3D bằng Three.js, chữ trên hình và tiếng: thư mục `kit/` (phần D). AI có shell đọc `AGENTS.md` ở gốc repo trước.
 
 ## Cách dùng
 
@@ -47,17 +47,18 @@ Các file trong `kit/`:
 | `render.mjs` | Bộ dựng mặc định, không cần trình duyệt. Tạo WebGL 2 bằng `gl` (headless-gl), vẽ 3D vào render target MSAA 4×, đọc điểm ảnh, rồi vẽ chữ bằng `@napi-rs/canvas` với cùng `web/overlay.js` và cùng file font. Đẩy khung vào ffmpeg (H.264, CRF 18, yuv420p). Lệnh: `check`, `still <giây> <file.png>`, `video <file.mp4> [khung đầu] [khung cuối]`; cờ `--gpu`, `--cpu`, `--backend=…`, `--browser`. |
 | `web/index.html` | Chỉ cho cách dựng bằng trình duyệt (`--browser`). Trang 1080×1920, nạp font và three từ `kit/node_modules` qua import map, không dùng CDN. |
 | `web/main.js` | Chỉ cho cách dựng bằng trình duyệt; `render.mjs` làm đúng các bước này trong Node. Tạo `WebGLRenderer` (MSAA, giữ nguyên mã hex vì tắt `ColorManagement` và xuất `LinearSRGBColorSpace`). Gọi `scene.js`, đặt máy quay, vẽ 3D, rồi vẽ chữ lên cùng một canvas. Mở hàm `window.renderFrame(t)` trả về PNG của khung ở giây t. Không có đồng hồ, không có vòng lặp hoạt hình, nên chạy lại bao nhiêu lần cũng ra đúng các khung đó. |
-| `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`. |
+| `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`, `nameplate`, `printed` (chữ hay hình in phẳng lên bề mặt). Khi một bộ phận trong suốt, viền của nó chỉ vẽ ở mép ngoài (dùng stencil), nên lòng vật phía sau không bị phủ xám. |
+| `web/parts.js` | Bộ chi tiết cho vật đẹp hơn (D.6): hộp bo cạnh, tấm có lỗ, ống uốn cong ở góc, ống ruột gà, dây, lá tản nhiệt, khe gió, ốc, gioăng, tay nắm, núm, chân, bản lề, tem, vách 3 lớp khi cắt. Trong `scene.js` gọi qua `M`. Đặt `DETAIL=0` khi chạy `render.mjs` để mọi hàm trả về khối thô (so trước/sau, hoặc dựng nháp). |
 | `web/camera.js` | Gán cảnh toàn, trung, cận hoặc thấp cho từng câu, đẩy máy chậm 8% và xoay nhẹ trong câu, cắt thẳng khi đổi cảnh. Câu cuối về đúng góc khung đầu để video lặp liền. |
 | `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
-| `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. |
+| `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. Vật thật nên dựng theo D.6; ví dụ đầy đủ là `examples/tu-lanh/scene.js`. `tools/new_video.py --from examples/<ví dụ>/script.json` tự chép `scene.js` của ví dụ đó nếu có. |
 | `render-browser.mjs` | Cách dựng phụ, tuỳ chọn: mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung. Gọi qua `render.mjs --browser`, thêm `--gpu` hoặc `--headed`. Chỉ dùng trên máy đã cho phép có Chromium. |
 | `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 2), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
 | `timeline.py`, `mix.py`, `tts_vieneu.py` | Python, chỉ lo thời gian, nhạc và tiếng động (7.2), giọng đọc (7.1). Không vẽ gì. |
 
 ### D.3 Dựng một vật mới bằng khối có sẵn của Three.js
 
-Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả bộ), thay phần `OBJECT`.
+Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả bộ), thay phần `OBJECT`. Các bước dưới đây cho ra một vật đúng phong cách nhưng còn thô; làm tiếp theo D.6 để vật có độ chi tiết như ví dụ tủ lạnh.
 
 1. **Liệt kê bộ phận** cần nhìn thấy theo kịch bản. Mỗi bộ phận ghi kích thước thật bằng mét, lấy từ FACTS.md hoặc ghi rõ "ước chừng". Gốc toạ độ ở giữa chân vật trên sàn, trục Y hướng lên, tường sau ở z ≈ −1,25.
 2. **Chọn khối** cho từng bộ phận. Mọi khối đều đi qua `part(hình, màu, {outline, alpha, mat, emis})` để có tô 2 tông và viền:
@@ -76,6 +77,52 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
 8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
 9. **Tên kênh** (5.8): `const logo = add(nameplate(TL.channel, 0.30, { ink: '#f4ede2', maxHeight: 0.06 }))`, rồi đặt `logo.position` cách mặt bề mặt 1,5 mm và xoay `logo.rotation` cho hướng ra cùng mặt đó (mặc định quay về +Z). Đặt lên bộ phận không trong suốt. Thêm `plate: '#4b5263'` nếu muốn có thẻ bo góc như bảng tên máy.
 10. Xuất ảnh mẫu và xem: tên kênh có đọc được không, vật có che bộ phận đang nói không, nhãn có nằm ngoài vùng phụ đề không, viền có đứt hay đen đặc không. Viền đứt ở góc vuông là bình thường với hộp; viền đen đặc phủ cả vật nghĩa là pháp tuyến bị ngược.
+
+### D.6 Làm model chi tiết và đẹp
+
+Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nhưng trông như mô hình khối. Phần này nói cái gì làm hình cel-shaded trông "dày" và cách làm bằng `kit/web/parts.js`. Ví dụ đầy đủ: `examples/tu-lanh/scene.js`, ảnh so sánh `docs/samples/tu-lanh-truoc-sau.jpg` và `docs/samples/mau-cu-va-moi.jpg`.
+
+**Vì sao vật trông đẹp hơn (đọc ngày 13/12/2026, nguồn ở phần 11):**
+- **Mép bo tròn bắt sáng.** Với tô 2 tông, cạnh vuông chỉ là chỗ đổi màu gắt; cạnh bo 3 đến 18 mm tạo một dải sáng mảnh dọc mép, nên vật đọc như đồ thật có độ dày.
+- **Đường mực bên trong vật đến từ các mảnh rời.** Viền inverted hull chỉ vẽ đường bao. Muốn có đường mực chia cửa, gioăng, khe, ốc, thì các thứ đó phải là mảnh riêng có viền riêng. Viền hậu kỳ theo pháp tuyến và độ sâu bắt được nếp gấp, nhưng cần thêm lượt vẽ và chỉnh ngưỡng; bộ này giữ inverted hull.
+- **Dáng, ngôn ngữ hình khối và phóng đại.** Đồ stylized đẹp nhờ đường bao rõ, ít khối to và nhiều chi tiết nhỏ có chủ đích (tay nắm, chân, núm), phóng to một chút những chi tiết cần đọc. Không thêm chi tiết chỉ để đông.
+- **Lớp cắt kể chuyện.** Mặt cắt có vỏ, lớp cách nhiệt, lòng trong (3 màu) cho người xem biết vách dày và làm bằng gì, rẻ hơn nhiều so với cắt bằng mặt phẳng và bịt nắp bằng stencil.
+
+**Dựng bằng code hay tải model có sẵn:** dựng bằng code. AI cần một vật mới cho mỗi chủ đề; code cho ra đúng bộ phận cần cử động, đúng toạ độ điểm neo, cùng phong cách, không phải tải hay kiểm giấy phép từng file. Model CC0 (Kenney, Poly Haven) chỉ dùng được cho đồ trang trí trong phòng, sau khi đọc giấy phép của từng gói, không tải hàng loạt bằng máy, và kit chưa có bộ nạp glTF.
+
+**Các hàm trong `M` (`kit/web/parts.js`), mọi hàm đều tô 2 tông và có viền như `part`:**
+
+| Hàm | Dùng cho |
+|---|---|
+| `rbox(x0,x1,y0,y1,z0,z1,bán_kính_bo,màu,tuỳ_chọn)` | Mọi hộp nhìn thấy: vỏ, cửa, kệ, bảng mạch. Thay `box` trừ sàn và tường. |
+| `plate(w,h,dày,bo,màu)`, `frame(w,h,viền,dày,bo,màu)`, `extrude(shape,dày,màu)` | Tấm bo góc, khung có lỗ, tấm theo hình riêng (vát mép sẵn). |
+| `pipe(điểm,r,màu,tuỳ_chọn,bán_kính_uốn)`, `pathPoints(điểm,uốn)` | Ống đi theo các điểm, góc uốn cong (mặc định 3 lần bán kính ống). Dòng chảy đi theo `pathPoints` của cùng các điểm đó. |
+| `serpentine(…)`, `helix(p0,p1,r,vòng)`, `wire(điểm,r,màu)` | Dàn ống ngoằn ngoèo, ống quấn lò xo, dây điện mảnh. |
+| `fins(…)`, `vent(w,h,n,…)`, `repeat(hình,n,đặt,màu)` | Lá tản nhiệt, khe gió, chi tiết lặp (gộp thành 1 mesh để nhanh). |
+| `screw`, `gasket`, `barHandle`, `knob`, `foot`, `hinge` | Ốc, gioăng cửa, tay nắm, núm xoay, chân, bản lề. |
+| `sticker(w,tỉ_lệ,vẽ)`, `ratingPlate(w)` | Tem in phẳng vẽ bằng canvas; tem thông số chỉ có vạch màu, không chữ, không hãng. |
+| `layeredWall(x0,x1,y0,y1,z0,z1,trục,hướng_ngoài,{skin,core,liner})`, `fade(nhóm,a)` | Vách 3 lớp: vỏ, bọt cách nhiệt, lòng nhựa. Khi cắt lớp, làm mờ vỏ và cả 3 lớp của vách phía máy quay. |
+
+**Công thức cho một vật:**
+1. Đường bao trước: 3 đến 6 khối lớn bằng `rbox`, bo 6 đến 18 mm cho thân, 2 đến 6 mm cho chi tiết.
+2. Mỗi chỗ ráp thật là một mảnh riêng: cửa tách khỏi thân 3 đến 5 mm, gioăng, bản lề, tay nắm, chân. Đây là nguồn đường mực bên trong.
+3. Thêm 1 đến 3 chi tiết "chữ ký" cho mỗi bộ phận được nói tới: lá tản nhiệt cho dàn lạnh, đế và mối hàn cho máy nén, ống quấn cho ống mao. Bộ phận không được nói tới thì để đơn giản.
+4. Ống luôn uốn cong ở góc (`pipe`), không gấp vuông; ống nhỏ hơn ống chính.
+5. Vách bị cắt dùng `layeredWall`; khi cắt lớp, cửa và vỏ mờ còn 0,13, phần bên trong cửa và lớp lõi của vách phía trước mờ hẳn (0) để không che.
+6. Lòng vật có đồ thật ở đúng tỉ lệ (với tủ lạnh: hộp sữa, lọ, bát, trứng, rau), nhưng không che bộ phận đang nói.
+7. Căn phòng có 2 đến 4 đồ bên cạnh (tủ bếp có khe cửa và tay nắm, ổ điện có dây, chậu cây) để có thước đo kích thước.
+8. Chạy `DETAIL=0 node ../../kit/render.mjs still …` và bản thường ở cùng giây, đặt cạnh nhau: bản thường phải đọc rõ hơn, không rối hơn.
+
+**Danh sách kiểm chất lượng model (chấm trên 3 ảnh mẫu):**
+- Không còn hộp cạnh vuông ở vật chính, trừ sàn, tường, kính mỏng.
+- Ở cảnh toàn, thấy ít nhất 3 đường mực bên trong vật (khe cửa, gioăng, tay nắm…), không chỉ đường bao.
+- Mỗi bộ phận có nhãn có ít nhất 1 chi tiết riêng nhận ra được khi đứng một mình.
+- Ống không gấp góc vuông; giọt dòng chảy nằm trên ống, không lơ lửng.
+- Khi cắt lớp: thấy 3 lớp vách; không có mảng xám đục phủ lòng vật; viền trong suốt không chồng nhiều lớp.
+- Chi tiết nhỏ dưới 1,5 px không nhấp nháy khi máy đẩy (nếu có, phóng to hoặc bỏ).
+- Không chữ, logo hay hình dáng nhận ra được của hãng nào; tem chỉ có vạch màu.
+- Tên kênh vẫn đọc được và không bị chi tiết mới che.
+- Thời gian dựng: chạy `render.mjs video thu.mp4 0 90` và ghi `ms/frame`. Tủ lạnh mẫu trên CPU 4 nhân: khoảng 0,6 đến 0,7 s mỗi khung (cảnh mẫu cũ khoảng 0,2 s khi đo cùng cách), tức khoảng 30 phút cho video 95 s; có card đồ hoạ thì nhanh hơn nhiều. Vượt 1 s mỗi khung thì giảm số đoạn của hình tròn xoay, gộp chi tiết lặp bằng `repeat`.
 
 ### D.4 Cài đặt
 
@@ -360,6 +407,9 @@ Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm m�
 | Van, công tắc, điện | #F5C95A |
 | Ống mềm / ống cứng | #8A96A3 / #E7ECF1 |
 | Lưới, giá | #9AA8B6 |
+| Cách nhiệt (bọt xốp) trong vách cắt | #F6DC8F |
+| Lòng tủ nhựa, lớp trong của vách cắt | #EEF3F7 |
+| Gioăng cao su sáng / lá tản nhiệt | #A7B3BF / #C9D3DC |
 | Đồ dùng trong nhà (đĩa, cốc, bát, ly) | đĩa #FBFBF8 viền #5D9BE0, cốc #F7D47E, bát #F4B3AA, ly #D4EEF8 |
 
 **Dòng chảy và chất:**
@@ -384,7 +434,7 @@ Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi
 - Vật chính chung chung, **không nhãn hiệu**, kích thước thật (ghi kích thước vào FACTS.md nếu lấy từ nguồn).
 - Cắt lớp: vỏ chuyển dần sang trong suốt khi nói "bổ đôi" (khoảng 1,3 s). Bên trong để đặc.
 - Bố cục thoáng: không để vật trước che bộ phận đang nói. Bị che thì đổi góc máy.
-- Dựng từ khối đơn giản: hộp, trụ, cầu, vật tiện tròn, ống uốn theo đường cong.
+- Dựng từ khối đơn giản nhưng **bo cạnh**: hộp bo tròn, trụ, cầu, vật tiện tròn, ống uốn cong ở góc. Mỗi chỗ ráp thật (cửa, gioăng, bản lề, tay nắm, ốc) là một mảnh riêng có viền riêng. Vách bị cắt cho thấy 3 lớp. Cách làm và danh sách kiểm ở D.6.
 
 ### 5.6 Chuyển động
 - Chất lỏng, khí: chuỗi giọt/cầu nhỏ (bán kính 7 đến 9 mm tỉ lệ thật) chạy theo đường ống, cách nhau 3 cm, 0,4 đến 0,55 m/s, có "đầu dòng" tiến dần.
@@ -508,6 +558,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 22. Không che: bộ phận đang nói thấy rõ, đầu chỉ dẫn chạm đúng bộ phận.
 23. Chữ không đè nhau (phụ đề, nhãn, thẻ mục, ô ý chính, thẻ câu đố). Kiểm tra ảnh tĩnh ở giữa mỗi câu.
 24. Viền và màu: không ống, lưới đen đặc; chất lỏng đọc đúng màu.
+24a. Model: qua danh sách kiểm ở D.6 (cạnh bo, đường mực bên trong, chi tiết riêng cho bộ phận có nhãn, ống uốn cong, cắt lớp không phủ xám).
 25. Nhãn hiện đúng lúc nhắc tên; karaoke khớp tiếng.
 26. Lời đọc qua nhận dạng giọng nói (Whisper small, tiếng Việt), câu lỗi trên 15 % thì nghe lại và sửa.
 27. Âm thanh: giọng rõ, nhạc và tiếng động không lấn, đỉnh ≤ 0,95.
@@ -593,4 +644,7 @@ Cách đọc: số liệu của nền tảng (Meta, TikTok) phần lớn đo tr�
 | 3.1.9 | [Zhou và Lee (2025), Frontiers in Psychology](https://pmc.ncbi.nlm.nih.gov/articles/PMC11814177/): hài hước gắn với nội dung giúp học tốt nhất; hài không liên quan cho kết quả lẫn lộn; hài công kích gây hại. |
 | 3.1.10, 3.1.12, 6 | [Mayer (2023), Research-based principles for designing multimedia instruction](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf): bỏ chi tiết thừa (coherence), làm nổi điều chính (signaling), nhãn đặt cạnh hình (spatial contiguity), lời nói cùng lúc với hình (temporal contiguity), giọng trò chuyện (personalization). |
 | 3.1.11, 4.3 | [Guo, Kim, Rubin (2014), Learning at Scale](https://www.cs.rochester.edu/hci/pubs/pdfs/edX-MOOC-video-production-and-engagement_LAS-2014.pdf): độ dài là yếu tố mạnh nhất; người xem gắn bó hơn khi người nói nhanh và nhiệt tình. |
+| D.6 | [three.js forum, "How to render full outlines as a post process"](https://discourse.threejs.org/t/how-to-render-full-outlines-as-a-post-process-tutorial/22674): viền theo pháp tuyến và độ sâu bắt được nếp gấp bên trong mà inverted hull bỏ sót, đổi lại cần thêm lượt vẽ và chỉnh ngưỡng. [Arc System Works, "Guilty Gear Toon Line Control Techniques"](https://docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng): viền inverted hull đi theo hình khối, đường bên trong do mảnh và lưới quyết định. |
+| D.6 | [80.lv, Dylan Mellott, triết lý 3D stylized](https://80.lv/articles/001agt-stylized-3d-art-philosophy-from-dylan-mellott): đường bao, ngôn ngữ hình khối và phóng đại có chủ đích làm đồ stylized đọc rõ. [three.js, RoundedBoxGeometry](https://threejs.org/docs/pages/RoundedBoxGeometry.html): hộp bo cạnh có sẵn trong addons. |
+| D.6 | [Poly Haven, License](https://polyhaven.com/license) và [Kenney, Support](https://kenney.nl/support): tài nguyên của hai nơi là CC0; vẫn đọc giấy phép từng gói trước khi dùng. |
 | 3.2, 4.3 | Quan sát riêng của tác giả (13/12/2026) trên các reel giải thích 3D về đồ gia dụng có nhiều lượt xem: hay dùng móc so sánh, phá ngộ nhận, "bên trong có gì", dài khoảng 2 đến 3 phút. Không phải nghiên cứu, chỉ để định hướng. |

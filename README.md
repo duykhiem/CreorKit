@@ -6,6 +6,8 @@ Bộ prompt và mã để AI (Claude Code, Codex hay AI khác) làm **video gi�
 
 ![4 khung dựng thử](docs/samples/4-anh-mau.png)
 
+Tủ lạnh mẫu dựng chi tiết (`examples/tu-lanh/scene.js`), so với cảnh mẫu cũ: ![cảnh mẫu cũ, khối thô, chi tiết](docs/samples/mau-cu-va-moi.jpg)
+
 ## Dùng với AI
 
 Clone repo rồi nói với AI, ví dụ:
@@ -50,7 +52,7 @@ Cả video có tiếng: `sh ../../kit/build.sh ten-video.mp4` (cần `pip instal
 | [`PROMPT.md`](PROMPT.md) | Prompt đầy đủ: luật sự thật, luật giữ chân, bảng nhịp, phong cách hình, chữ, tiếng, kiểm tra |
 | `kit/` | Bộ dựng Three.js (Node, không trình duyệt), trộn tiếng, đọc lời |
 | `tools/` | Tạo thư mục video, kiểm nhịp kịch bản, in bảng, tải model giọng |
-| `examples/` | 2 ví dụ ở mức kịch bản: tủ lạnh, bồn rửa tắc vì mỡ |
+| `examples/` | 2 ví dụ ở mức kịch bản: tủ lạnh, bồn rửa tắc vì mỡ. Tủ lạnh có thêm `scene.js` dựng chi tiết bằng `kit/web/parts.js` (`PROMPT.md` D.6) |
 | `docs/samples/` | Ảnh dựng thử |
 | `videos/` | Chỗ làm từng video trên máy bạn (không đưa lên Git) |
 

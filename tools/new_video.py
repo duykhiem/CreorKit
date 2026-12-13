@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tạo thư mục cho một video mới: videos/<slug>/ với script.json và scene.js (chép từ kit/scene_template.js).
-Make a working folder for one video.
+Make a working folder for one video. With --from, a scene.js next to that script.json is copied instead of the template.
 
 Dùng (ở gốc repo):
     python3 tools/new_video.py tu-lanh-mo-cua                      # script.json khung trống để điền
@@ -37,7 +37,10 @@ else:
     json.dump(S, open(sp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('viết', sp)
 sc = os.path.join(d, 'scene.js')
 if os.path.exists(sc) and not a.force: print('giữ nguyên', sc)
-else: shutil.copy(os.path.join(REPO, 'kit', 'scene_template.js'), sc); print('chép', sc)
+else:
+    srcdir = os.path.dirname(os.path.join(REPO, a.src) if not os.path.isabs(a.src) else a.src) if a.src else ''
+    tpl = os.path.join(srcdir, 'scene.js') if srcdir and os.path.exists(os.path.join(srcdir, 'scene.js')) else os.path.join(REPO, 'kit', 'scene_template.js')
+    shutil.copy(tpl, sc); print('chép', os.path.relpath(tpl, REPO), '->', sc)
 if not json.load(open(sp, encoding='utf-8')).get('channel'):
     print('CHÚ Ý: "channel" đang trống. Hỏi người dùng tên kênh rồi điền vào script.json (PROMPT.md 5.8).')
 print(f'Tiếp theo: cd videos/{a.slug} && python3 ../../tools/estimate.py script.json')

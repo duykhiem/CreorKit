@@ -39,6 +39,8 @@ try { gl = await import('gl'); napi = await import('@napi-rs/canvas'); }
 catch (e) { console.error('missing packages: cd to the kit folder and run npm install\n' + e.message); process.exit(1); }
 const THREE = await import('three');
 const K = await import('./web/toon.js');
+const M = await import('./web/parts.js');            // detail parts (PROMPT.md D.6)
+if (process.env.DETAIL === '0') M.setDetail(0);      // plain boxes and straight tubes, for a before/after or a fast draft
 const UI = await import('./web/overlay.js');
 const { cameraAt, shotList } = await import('./web/camera.js');
 
@@ -70,10 +72,10 @@ THREE.ColorManagement.enabled = false;                       // hex values go to
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, context: ctx3, antialias: false });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true });   // 4× MSAA, like the browser page
+const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, stencilBuffer: true });   // 4× MSAA like the browser page; stencil for see-through parts (toon.js setAlpha)
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
-const world = S.build({ THREE, K, TL });                     // after the fonts: the nameplate draws text
+const world = S.build({ THREE, K, M, TL });                     // after the fonts: the nameplate draws text
 scene.background = new THREE.Color(world.background || '#f7f3ec');
 scene.add(world.root);
 const SHOT = shotList(TL.lines);

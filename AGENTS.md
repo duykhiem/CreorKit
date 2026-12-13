@@ -14,7 +14,7 @@ Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Ngườ
 
 - **Tên kênh:** nếu người dùng chưa cho biết tên kênh (trong tin nhắn, phiếu phần 0, hay ghi nhớ của bạn), **hỏi tên kênh trước khi làm bất cứ việc gì khác** và chờ trả lời. Tên đó in lên bề mặt vật chính (`PROMPT.md` 5.8) qua trường `"channel"` trong `script.json`. Không đoán, không dùng tên kênh nào khác.
 - **Sự thật có nguồn:** mọi con số, kỷ lục, hậu quả phải có nguồn trong `FACTS.md` (phần 2). Không đủ nguồn thì bỏ ý đó.
-- **Chỉ dùng Three.js và `kit/`.** Không viết bộ dựng mới, không đổi sang Blender hay 2D. Với mỗi video chỉ sửa file trong `videos/<slug>/` (`script.json`, `scene.js`, `FACTS.md`…). Không sửa `kit/web/toon.js`, `kit/web/overlay.js` cho riêng một video; nếu cả bộ cần thêm thành phần, sửa chung và ghi vào `PROMPT.md` phần 6.
+- **Chỉ dùng Three.js và `kit/`.** Không viết bộ dựng mới, không đổi sang Blender hay 2D. Với mỗi video chỉ sửa file trong `videos/<slug>/` (`script.json`, `scene.js`, `FACTS.md`…). Không sửa `kit/web/toon.js`, `kit/web/parts.js`, `kit/web/overlay.js` cho riêng một video; nếu cả bộ cần thêm thành phần, sửa chung và ghi vào `PROMPT.md` phần 6.
 - **3 ảnh mẫu trước:** xuất khung 0, một cận cảnh, một cảnh cắt lớp, gửi người dùng duyệt, chờ đồng ý rồi mới dựng cả video.
 - **Nói đúng điều đã làm:** không nói đã dựng, đã nghe, đã kiểm hình khi chưa chạy. Báo rõ cái gì chưa kiểm được.
 - **Không đăng, không gửi file ra ngoài, không commit hay push** video, giọng đọc, model hay kịch bản của người dùng vào repo này trừ khi người dùng bảo. `videos/` đã nằm trong `.gitignore`.
@@ -73,9 +73,17 @@ python3 ../../kit/timeline.py                              # timeline.json
 
 Không có giọng đọc thì `timeline.py` tự ước lượng; ghi rõ trong báo cáo đó là bản nháp.
 
-### 5. Dựng vật trong `scene.js` (`PROMPT.md` D.3, phong cách phần 5)
+### 5. Dựng vật trong `scene.js` (`PROMPT.md` D.3 và D.6, phong cách phần 5)
 
 `scene.js` đã chép từ `kit/scene_template.js` và chạy được ngay với một thiết bị giả. Giữ phần `ROOM`, thay phần `OBJECT`: liệt kê bộ phận có kích thước thật, ghép từ `box`, `lathe`, `tube`, `part(...)`, tô màu theo vai trò ở bảng 5.4, đặt vỏ ngoài vào `shell`, thêm `ANCHORS` cho mọi nhãn trong `script.json`, dòng chảy bằng `flowPoints`, tên kênh bằng `nameplate` (5.8).
+
+Rồi làm vật cho đẹp bằng `M` (`kit/web/parts.js`, `PROMPT.md` D.6); ví dụ đầy đủ là `examples/tu-lanh/scene.js`:
+- `rbox` bo cạnh thay `box` cho mọi khối nhìn thấy (trừ sàn, tường); `pipe` uốn cong thay ống gấp vuông.
+- Mỗi chỗ ráp thật là một mảnh riêng có viền: khe cửa, gioăng (`gasket`), bản lề, tay nắm (`barHandle`), chân, ốc. Đó là nguồn đường mực bên trong vật.
+- Mỗi bộ phận có nhãn có 1 đến 3 chi tiết riêng (`fins`, `vent`, `helix`, `knob`…); bộ phận không được nói tới để đơn giản.
+- Vách bị cắt dùng `layeredWall` (vỏ, cách nhiệt, lòng); khi cắt lớp làm mờ hẳn lớp lõi và phần trong cửa phía máy quay.
+- Không chữ hay logo của hãng; tem chỉ có vạch màu (`ratingPlate`).
+- Kiểm: `DETAIL=0 node ../../kit/render.mjs still 20 thô.png` đặt cạnh ảnh thường cùng giây, rồi chấm danh sách kiểm ở D.6. Ghi `ms/frame` của một clip 3 giây; trên 1 s mỗi khung thì giảm chi tiết.
 
 ### 6. Kiểm và ảnh mẫu
 
@@ -94,7 +102,7 @@ sh ../../kit/build.sh ten-video.mp4              # GPU=1 sh ../../kit/build.sh �
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration ten-video.mp4
 ```
 
-Trên CPU (không card) khoảng 0,1 đến 0,15 s mỗi khung; video 95 s mất 6 đến 7 phút trên máy 4 nhân. Một tiến trình đã dùng nhiều nhân, nên `JOBS` lớn hơn thường không nhanh hơn.
+Trên CPU (không card) cảnh mẫu khoảng 0,1 đến 0,15 s mỗi khung, video 95 s mất 6 đến 7 phút trên máy 4 nhân; một vật chi tiết như tủ lạnh mẫu chậm hơn khoảng 3 lần (0,6 đến 0,7 s mỗi khung, khoảng 30 phút). Một tiến trình đã dùng nhiều nhân, nên `JOBS` lớn hơn thường không nhanh hơn.
 
 ### 8. Kiểm tra và giao
 
@@ -109,9 +117,9 @@ Làm phần 0 đến 9 của `PROMPT.md` và `script.json`, có thể viết nh�
 | Đường dẫn | Là gì |
 |---|---|
 | `PROMPT.md` | Prompt và toàn bộ luật (tiếng Việt) |
-| `kit/` | Bộ dựng: `render.mjs` (Node + headless-gl, không trình duyệt), `render-browser.mjs` (tuỳ chọn, Playwright + Chromium), `build.sh`, `web/` (Three.js: `toon.js`, `camera.js`, `overlay.js`; `main.js` và `index.html` chỉ cho cách dùng trình duyệt), `scene_template.js`, `timeline.py`, `mix.py`, `tts_vieneu.py` |
+| `kit/` | Bộ dựng: `render.mjs` (Node + headless-gl, không trình duyệt), `render-browser.mjs` (tuỳ chọn, Playwright + Chromium), `build.sh`, `web/` (Three.js: `toon.js`, `parts.js`, `camera.js`, `overlay.js`; `main.js` và `index.html` chỉ cho cách dùng trình duyệt), `scene_template.js`, `timeline.py`, `mix.py`, `tts_vieneu.py` |
 | `tools/` | `new_video.py` (tạo thư mục video), `estimate.py` (kiểm nhịp), `tables.py` (in bảng), `setup_voice.py` (tải model giọng) |
-| `examples/` | 2 ví dụ hoàn chỉnh ở mức kịch bản |
+| `examples/` | 2 ví dụ hoàn chỉnh ở mức kịch bản; `tu-lanh/` có thêm `scene.js` dựng chi tiết |
 | `docs/samples/` | Ảnh dựng thử bằng `kit/` |
 | `videos/` | Chỗ làm việc của từng video, không đưa lên Git |
 | `models/` | Model giọng đọc do `setup_voice.py` tải về, không đưa lên Git |

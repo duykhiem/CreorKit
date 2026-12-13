@@ -115,6 +115,13 @@ export function setAlpha(mesh, a) {
   const m = mesh.material; m.uniforms.alpha.value = a; m.transparent = a < 1; m.depthWrite = a >= 1; mesh.visible = a > 0.005;
   const o = mesh.userData.outline;
   if (o) { const om = o.material; om.uniforms.ink.value.w = a >= 1 ? 1 : Math.min(1, a * 2.2); om.transparent = a < 1; om.depthWrite = a >= 1; }
+  // See-through parts: the inverted hull is a dark back-face shell as big as the part, so behind a transparent
+  // front it would tint the whole inside grey (and every nested faded part would add another layer). The faded
+  // front marks the stencil and its hull is drawn only outside every faded front: only the rim of the glass shows.
+  const faded = a < 1;
+  m.stencilWrite = faded; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp;
+  if (o) { const om = o.material; om.stencilWrite = faded; om.stencilRef = 1; om.stencilFunc = THREE.NotEqualStencilFunc;
+           om.stencilZPass = THREE.KeepStencilOp; o.renderOrder = faded ? 2 : 0; }
 }
 
 /** Axis-aligned box from (x0,y0,z0) to (x1,y1,z1), metres. */
@@ -165,18 +172,29 @@ export function nameplate(text, width, { ink = '#3b3f4d', plate = null, prefix =
   }
   c.font = `${weight} ${size}px "Be Vietnam Pro"`; c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(label, W / 2, H / 2 + size * 0.04);
+  width = Math.min(width, maxHeight * W / H);
+  const m = printed(cv, width, { alpha });
+  m.userData.text = label;
+  return m;
+}
+
+/** Any 2D canvas printed on a flat plane `width` metres wide facing +Z (labels, stickers, dials, rating plates).
+ *  Shaded with the same two tones as the surface under it. Place it 1.5 mm in front of that surface.
+ *  Used by nameplate() and by parts.js sticker(). */
+export function printed(cv, width, { alpha = 1 } = {}) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const u = { map: { value: tex }, alpha: { value: alpha }, L: { value: LIGHT.clone() }, nmW: { value: new THREE.Matrix3() } };
-  width = Math.min(width, maxHeight * W / H);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width * H / W),
+  const h = width * cv.height / cv.width;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, h),
     new THREE.ShaderMaterial({ uniforms: u, vertexShader: NVS, fragmentShader: NFS, side: THREE.DoubleSide,
                                transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   keepNormalMatrix(m); m.renderOrder = 1;
   m.userData.setAlpha = a => { u.alpha.value = a; m.visible = a > 0.005; };
-  m.userData.text = label; m.userData.height = width * H / W;
+  m.userData.height = h;
   return m;
 }
+export const canvas2d = (w, h) => makeCanvas(w, h);
 
 /** Droplets / particles: instanced spheres, re-placed every frame with set(points, radius). */
 export function drops(color, max = 600, outline = OL.fine) {

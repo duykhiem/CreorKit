@@ -1,6 +1,6 @@
 # Ví dụ 1: Tủ lạnh, "Mở toang tủ lạnh, phòng có mát hơn?"
 
-Bản thử của `../../PROMPT.md` (chỉ chữ, chưa đọc lời, chưa dựng hình). Mốc giây là **ước lượng** ở tốc độ 4,5 tiếng/giây, tính bằng `tools/estimate.py`; độ dài thật chỉ có sau khi đọc lời. Kịch bản máy đọc được: `script.json` trong thư mục này.
+Bản thử của `../../PROMPT.md` (chỉ chữ, chưa đọc lời, chưa dựng hình). Có thêm `scene.js`: tủ lạnh dựng chi tiết bằng `kit/web/parts.js` (`PROMPT.md` D.6). `python3 tools/new_video.py thu --from examples/tu-lanh/script.json --channel "Tên Kênh"` chép cả hai file vào `videos/thu/`. Mốc giây là **ước lượng** ở tốc độ 4,5 tiếng/giây, tính bằng `tools/estimate.py`; độ dài thật chỉ có sau khi đọc lời. Kịch bản máy đọc được: `script.json` trong thư mục này.
 
 ## 0. Phiếu điền
 

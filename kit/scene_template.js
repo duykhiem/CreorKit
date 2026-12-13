@@ -29,7 +29,9 @@ export const ANCHORS = {            // names used by "anchor" in script.json →
   van: [-0.28, 0.62, -0.95], ong: [0.08, 0.4, -0.95], 'bang-dieu-khien': [-0.1, 0.8, -0.63],
 };
 
-export function build({ THREE, K, TL }) {
+// M = kit/web/parts.js: rounded boxes, bent pipes, fins, vents, screws, gaskets, layered cutaway walls (PROMPT.md D.6).
+// The placeholder below uses only K; a real object should use M (see examples/tu-lanh/scene.js).
+export function build({ THREE, K, M, TL }) {
   const { box, lathe, tube, part, drops, flowPoints, nameplate, OL } = K;
   const root = new THREE.Group();
   const add = m => { root.add(m); return m; };

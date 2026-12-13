@@ -20,14 +20,16 @@
    ],
    "facts": [
     "F6"
-   ]
+   ],
+   "shot": "wide"
   },
   {
    "id": "L02",
    "scene": "hook",
    "beat": "dat-cuoc",
    "device": [],
-   "text": "Đoán trước đi, cuối video có đáp án."
+   "text": "Đoán trước đi, cuối video có đáp án.",
+   "shot": "wide"
   },
   {
    "id": "L03",
@@ -37,7 +39,8 @@
     "doi-hinh-lon"
    ],
    "text": "Mình bổ đôi chiếc tủ ra xem nhé.",
-   "hold": 0.4
+   "hold": 0.4,
+   "shot": "medium"
   },
   {
    "id": "L04",
@@ -56,7 +59,8 @@
    ],
    "facts": [
     "F1"
-   ]
+   ],
+   "shot": "medium"
   },
   {
    "id": "L05",
@@ -68,7 +72,8 @@
    "text": "Nó chỉ khuân hơi nóng trong ruột tủ, rồi đem đổ ra ngoài.",
    "facts": [
     "F1"
-   ]
+   ],
+   "shot": "inside"
   },
   {
    "id": "L06",
@@ -91,7 +96,8 @@
    ],
    "facts": [
     "F2"
-   ]
+   ],
+   "shot": "evap"
   },
   {
    "id": "L07",
@@ -111,7 +117,8 @@
    "facts": [
     "F2",
     "F3"
-   ]
+   ],
+   "shot": "evap"
   },
   {
    "id": "L08",
@@ -128,7 +135,8 @@
      "text": "≤ 4 °C",
      "anchor": "ngan-mat"
     }
-   ]
+   ],
+   "shot": "food"
   },
   {
    "id": "L09",
@@ -148,14 +156,16 @@
    "facts": [
     "F7",
     "F8"
-   ]
+   ],
+   "shot": "food"
   },
   {
    "id": "L10",
    "scene": "quiz",
    "beat": "cau-do",
    "device": [],
-   "text": "Giờ môi chất đang ôm đầy nhiệt, mà ngoài phòng lại nóng hơn nó."
+   "text": "Giờ môi chất đang ôm đầy nhiệt, mà ngoài phòng lại nóng hơn nó.",
+   "shot": "side"
   },
   {
    "id": "L11",
@@ -181,7 +191,8 @@
      "type": "countdown",
      "s": 3
     }
-   ]
+   ],
+   "shot": "side"
   },
   {
    "id": "L12",
@@ -207,7 +218,8 @@
    ],
    "facts": [
     "F2"
-   ]
+   ],
+   "shot": "comp"
   },
   {
    "id": "L13",
@@ -225,7 +237,8 @@
    ],
    "facts": [
     "F2"
-   ]
+   ],
+   "shot": "side"
   },
   {
    "id": "L14",
@@ -244,7 +257,8 @@
    ],
    "facts": [
     "F4"
-   ]
+   ],
+   "shot": "side"
   },
   {
    "id": "L15",
@@ -267,7 +281,8 @@
    ],
    "facts": [
     "F2"
-   ]
+   ],
+   "shot": "capi"
   },
   {
    "id": "L16",
@@ -278,7 +293,8 @@
     "cau-do-treo"
    ],
    "text": "Khoan đã. Tủ chỉ khuân nhiệt từ chỗ này sang chỗ kia, vậy mở cửa ra thì phòng phải giữ nguyên chứ?",
-   "hold": 0.6
+   "hold": 0.6,
+   "shot": "medium"
   },
   {
    "id": "L17",
@@ -296,7 +312,8 @@
    ],
    "facts": [
     "F5"
-   ]
+   ],
+   "shot": "comp"
   },
   {
    "id": "L18",
@@ -314,7 +331,8 @@
    "facts": [
     "F1",
     "F5"
-   ]
+   ],
+   "shot": "medium"
   },
   {
    "id": "L19",
@@ -334,7 +352,8 @@
    ],
    "facts": [
     "F6"
-   ]
+   ],
+   "shot": "open"
   },
   {
    "id": "L20",
