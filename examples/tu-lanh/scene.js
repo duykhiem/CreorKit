@@ -8,7 +8,7 @@
 export const P = {
   bg: '#f7f3ec', floor: '#ead8bb', wall: '#e3efe9', cab: '#bcd6ee', cabGap: '#a9c7e3', plinth: '#8e9aa6', counter: '#f4ede2',
   handle: '#4a4f5c', pot: '#e98d6c', leaf: '#8fcf9a', soil: '#9a6338', skirting: '#f6f1e7', socket: '#fbfbf8',
-  shell: '#dfe6ee', foam: '#f6dc8f', liner: '#eef3f7', panel: '#4b5263', brand: '#f4ede2', gasket: '#a7b3bf',
+  shell: '#dfe6ee', foam: '#f6dc8f', liner: '#eef3f7', panel: '#4b5263', gasket: '#a7b3bf',
   glass: '#d4eef8', trim: '#e7ecf1', rack: '#9aa8b6', moving: '#7fb2dc', motor: '#a7b3bf', hot: '#f0955a',
   valve: '#f5c95a', pipe: '#e7ecf1', cold: '#9fd8f5', hotGas: '#f59a7a', fins: '#c9d3dc',
   cup: '#f7d47e', bowl: '#f4b3aa', plate: '#fbfbf8', plateRim: '#5d9be0', tomato: '#f19a8a', green: '#8fcf9a',
@@ -43,7 +43,7 @@ export const ANCHORS = {
 };
 
 export function build({ THREE, K, M, TL }) {
-  const { box, lathe, part, drops, flowPoints, nameplate, OL } = K;
+  const { box, lathe, part, drops, flowPoints, OL } = K;
   const { rbox, plate, pipe, pathPoints, serpentine, helix, wire, fins, vent, screw, gasket, barHandle,
           knob, foot, hinge, ratingPlate, layeredWall, fade, repeat, extrude, contactShadow } = M;
   const root = new THREE.Group();
@@ -98,10 +98,9 @@ export function build({ THREE, K, M, TL }) {
   add(layeredWall(XI0, XI1, YDIV0, YDIV1, ZI0, ZF, 'y', +1, { ...L3, skin: P.liner })); // divider
   for (const x of [XL + 0.06, XR - 0.06]) for (const z of [ZB + 0.06, ZF - 0.06]) at(foot(0.018, YB), x, 0, z);
   at(contactShadow(XR - XL, ZF - ZB, { r: 0.02, soft: 0.08, strength: 0.36 }), (XL + XR) / 2, 0.001, (ZB + ZF) / 2);   // under the fridge
-  // front trim above the freezer door, opaque, with the channel name (PROMPT.md 5.8)
+  // front trim above the freezer door
   add(rbox(XL + 0.002, XR - 0.002, 1.705, YT - 0.002, ZF, ZF + 0.05, 0.01, P.panel, { outline: OL.part }));
   at(vent(0.10, 0.026, 5, '#22262f', {}, true), XR - 0.09, 1.727, ZF + 0.051);
-  if (TL.channel) at(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.042 }), -0.10, 1.7275, ZF + 0.0515);
 
   // ================================================================ doors (hinged on the right edge)
   function door(y0, y1, handleY, handleLen) {

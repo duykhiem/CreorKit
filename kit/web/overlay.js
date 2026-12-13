@@ -153,6 +153,13 @@ export function mystery(c, t, on, off, text, x, y, tFlip) {   // yellow '?' box 
   });
 }
 
+export function watermark(c, text) {                // channel name, PROMPT.md 5.8: fixed, faint, centred
+  if (!text) return;
+  c.save(); c.font = FONT_SMALL(44); c.globalAlpha = 0.6;
+  c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 6; c.shadowOffsetY = 1;
+  c.fillStyle = WHITE; c.fillText(text, W / 2 - tw(c, text) / 2, 1640); c.restore();
+}
+
 export function endNote(c, t, on, tEnd, text) {     // dark band y 1740-1920, two lines; '|' splits lines
   const a = win(t, on, tEnd, 0.5, 0.01); if (a <= 0) return;
   c.save(); c.fillStyle = `rgba(31,33,43,${0.6 * a})`; c.fillRect(0, 1740, W, 180); c.font = FONT_SMALL(30);
@@ -176,6 +183,7 @@ export function drawOnscreen(c, t, TL, project, anchors, cut = 0) {
   const at = (it, dflt) => ('x' in it ? [it.x, it.y] : it.anchor && anchors[it.anchor] ? project(anchors[it.anchor]) : dflt);
   let reveal = null;
   for (const l of lines) for (const it of l.onscreen || []) if (it.type === 'quiz_reveal') reveal = { t: l.t0 + (it.at || 0), line: l };
+  watermark(c, (TL.channel || '').trim());                    // under every other overlay
   let nLabels = 0;
   for (const l of lines) for (const it of l.onscreen || []) {
     const on = l.t0 + (it.at || 0), off = endOf(l, it);

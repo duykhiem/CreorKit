@@ -47,10 +47,10 @@ Các file trong `kit/`:
 | `render.mjs` | Bộ dựng mặc định, không cần trình duyệt. Tạo WebGL 2 bằng `gl` (headless-gl), vẽ 3D vào render target MSAA 4×, đọc điểm ảnh, rồi vẽ chữ bằng `@napi-rs/canvas` với cùng `web/overlay.js` và cùng file font. Đẩy khung vào ffmpeg (H.264, CRF 18, yuv420p). Lệnh: `check`, `still <giây> <file.png>`, `video <file.mp4> [khung đầu] [khung cuối]`; cờ `--gpu`, `--cpu`, `--backend=…`, `--browser`. |
 | `web/index.html` | Chỉ cho cách dựng bằng trình duyệt (`--browser`). Trang 1080×1920, nạp font và three từ `kit/node_modules` qua import map, không dùng CDN. |
 | `web/main.js` | Chỉ cho cách dựng bằng trình duyệt; `render.mjs` làm đúng các bước này trong Node. Tạo `WebGLRenderer` (MSAA, giữ nguyên mã hex vì tắt `ColorManagement` và xuất `LinearSRGBColorSpace`). Gọi `scene.js`, đặt máy quay, vẽ 3D, rồi vẽ chữ lên cùng một canvas. Mở hàm `window.renderFrame(t)` trả về PNG của khung ở giây t. Không có đồng hồ, không có vòng lặp hoạt hình, nên chạy lại bao nhiêu lần cũng ra đúng các khung đó. |
-| `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`, `nameplate`, `printed` (chữ hay hình in phẳng lên bề mặt). Khi một bộ phận trong suốt, viền của nó chỉ vẽ ở mép ngoài (dùng stencil), nên lòng vật phía sau không bị phủ xám. |
+| `web/toon.js` | Vật liệu tô 2 tông (5.2) và viền mực kiểu inverted hull, đẩy ra theo pixel màn hình nên dày đều dù gần hay xa (5.3). Các hàm dựng khối: `part`, `box`, `lathe`, `tube`, `drops`, `flowPoints`, `setAlpha`, `nameplate` (in chữ lên vật; không dùng cho tên kênh), `printed` (chữ hay hình in phẳng lên bề mặt). Khi một bộ phận trong suốt, viền của nó chỉ vẽ ở mép ngoài (dùng stencil), nên lòng vật phía sau không bị phủ xám. |
 | `web/parts.js` | Bộ chi tiết cho vật đẹp hơn (D.6): hộp bo cạnh, tấm có lỗ, ống uốn cong ở góc, ống ruột gà, dây, lá tản nhiệt, khe gió, ốc, gioăng, tay nắm, núm, chân, bản lề, tem, vách 3 lớp khi cắt. Trong `scene.js` gọi qua `M`. Đặt `DETAIL=0` khi chạy `render.mjs` để mọi hàm trả về khối thô (so trước/sau, hoặc dựng nháp). |
 | `web/camera.js` | Gán cảnh toàn, trung, cận hoặc thấp cho từng câu, đẩy máy chậm 8% và xoay nhẹ trong câu, cắt thẳng khi đổi cảnh. Câu cuối về đúng góc khung đầu để video lặp liền. |
-| `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
+| `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", dải nguồn, tên kênh mờ kiểu watermark (5.8). Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
 | `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. Vật thật nên dựng theo D.6; ví dụ đầy đủ là `examples/tu-lanh/scene.js`. `tools/new_video.py --from examples/<ví dụ>/script.json` tự chép `scene.js` của ví dụ đó nếu có. |
 | `render-browser.mjs` | Cách dựng phụ, tuỳ chọn: mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung. Gọi qua `render.mjs --browser`, thêm `--gpu` hoặc `--headed`. Chỉ dùng trên máy đã cho phép có Chromium. |
 | `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 2), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
@@ -75,7 +75,7 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
 6. **Điểm neo**: thêm vào `ANCHORS` mỗi bộ phận có nhãn, đúng tên mà `script.json` dùng ở `"anchor"`. Nhãn tự chiếu điểm 3D lên màn hình theo máy quay.
 7. **Dòng chảy**: viết đường đi thành danh sách điểm 3D đi đúng theo ống đã vẽ, rồi trong `update(t)` gọi `water.userData.set(flowPoints(điểm, t), bán_kính)`. Bật tắt theo câu bằng `"state": {"flow": 1}`. Các trạng thái khác (`hot`, `spin`, hay tên mới) đọc bằng `keyed('tên', t)`, đổi mượt trong 0,6 s.
 8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
-9. **Tên kênh** (5.8): `const logo = add(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.07 }))`, rồi đặt `logo.position` cách mặt bề mặt 1,5 mm, ở giữa hoặc phần trên giữa của mặt, và xoay `logo.rotation` cho hướng ra cùng mặt đó (mặc định quay về +Z). Đặt lên bộ phận không trong suốt. Không thêm thẻ nền: chữ in thẳng, hơi mờ. Chỉnh `maxHeight` theo cỡ vật cho đạt cỡ chữ ở 5.8 (vật nhỏ như ấm, cốc thì khoảng 2 cm).
+9. **Tên kênh** (5.8): không dựng gì trong `scene.js`. `overlay.js` tự vẽ watermark mờ từ `"channel"`; chỉ cần kiểm trong ảnh mẫu rằng bộ phận đang nói không nằm ngay sau dòng chữ ở y 1640.
 10. Xuất ảnh mẫu và xem: tên kênh có đọc được không, vật có che bộ phận đang nói không, nhãn có nằm ngoài vùng phụ đề không, viền có đứt hay đen đặc không. Viền đứt ở góc vuông là bình thường với hộp; viền đen đặc phủ cả vật nghĩa là pháp tuyến bị ngược.
 
 ### D.6 Làm model chi tiết và đẹp
@@ -203,7 +203,7 @@ GÓC ĐÃ LÀM RỒI:    {{chủ đề/góc kể mà kênh hoặc bộ này đã
 >
 > **Giật gân nhưng đúng:** mọi con số, kỷ lục, hậu quả phải có nguồn trong FACTS.md (luật ở phần 2). Không bịa số, không phóng đại, không hứa điều video không trả lời. Bố trí bên trong vật được phép minh hoạ, nhưng phải ghi "BỐ TRÍ BÊN TRONG CHỈ MINH HOẠ".
 >
-> **Tên kênh:** nếu `{{TÊN KÊNH}}` đã điền, hoặc tôi đã cho bạn biết tên kênh của tôi trước đó (trong cuộc trò chuyện này hay trong ghi nhớ của bạn), dùng đúng tên đó và ghi một dòng ở đầu câu trả lời: "Tên kênh trên vật: …". Nếu bạn chưa biết, **hỏi tôi tên kênh trước khi làm bất cứ phần nào khác**, rồi chờ tôi trả lời. Không đoán, không dùng tên kênh tham khảo. Tên kênh được in khéo léo lên bề mặt vật chính theo phần 5.8.
+> **Tên kênh:** nếu `{{TÊN KÊNH}}` đã điền, hoặc tôi đã cho bạn biết tên kênh của tôi trước đó (trong cuộc trò chuyện này hay trong ghi nhớ của bạn), dùng đúng tên đó và ghi một dòng ở đầu câu trả lời: "Tên kênh: …". Nếu bạn chưa biết, **hỏi tôi tên kênh trước khi làm bất cứ phần nào khác**, rồi chờ tôi trả lời. Không đoán, không dùng tên kênh tham khảo. Tên kênh hiện thành một dòng watermark mờ cố định theo phần 5.8.
 >
 > Theo đúng thông số hình, chữ, tiếng ở phần 5 đến 7. Không chép logo, tên kênh, thẻ tên kênh, watermark, nhạc, hình hay cảnh quay của kênh khác; chỉ học phong cách (phần 8).
 >
@@ -454,21 +454,16 @@ Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi
 - Vùng an toàn: vật chính trong y 700 đến 1700 px; phía trên dành cho tiêu đề, thẻ mục, phụ đề.
 - Khung đầu và khung cuối dùng **cùng vị trí máy quay** để video lặp lại mượt khi nền tảng phát lại.
 
-### 5.8 Tên kênh trên bề mặt vật (khẳng định bản quyền)
+### 5.8 Tên kênh: watermark mờ cố định (khẳng định bản quyền)
 
-Tên kênh của bạn được **in lên một bề mặt có thật trong cảnh**, như logo nhỏ của hãng sản xuất trên đồ vật, không dán chữ nổi lên khung hình như watermark. Nó phải **dễ thấy nhưng không lấn**: đủ to để đọc ngay ở cảnh trung, hơi mờ và hoà màu bề mặt nên không vướng mắt (sửa 13/12/2026 theo yêu cầu của chủ kênh: bản đầu có thẻ nền tối và chữ quá to; bản thứ hai quá bé và nằm ở góc khó thấy).
+Tên kênh là **một dòng chữ trắng mờ kiểu watermark, đứng yên trên khung hình suốt video**, ở giữa theo chiều ngang, phía dưới. Nó không còn được in lên mặt vật (sửa 13/12/2026 theo yêu cầu của chủ kênh, sau ba lần thử in trên vật: có thẻ nền thì rối mắt, nhỏ thì khó thấy, và chữ in trên vật đổi chỗ theo góc máy).
 
 - **Lấy tên ở đâu:** trường `"channel"` trong `script.json`, đúng từng chữ hoa, chữ thường, dấu. Nếu chưa biết, AI phải hỏi (phần 1); không đoán, không dùng tên kênh tham khảo.
-- **Đặt ở đâu, theo thứ tự ưu tiên:**
-  1. Trên **vật chính**, ở mặt trước mà người xem nhìn thẳng vào trong cảnh toàn và trung, và **không nằm trên vỏ sẽ trong suốt**. Ví dụ: bảng điều khiển máy rửa bát hay máy giặt, mép trên cửa tủ lạnh, viền trước chậu rửa, thân ấm, đế quạt.
-  2. Nếu vật chính không có mặt phẳng nào như vậy (giọt nước, khối mỡ, dòng điện…): trên một vật phụ gắn với vật chính trong cảnh, ví dụ nắp cống, hộp đựng, tờ lịch trên tường.
-  3. Nếu 3 giây đầu không có vật chính, được thêm **một** chỗ in thứ hai trên một vật của cảnh mở đầu. Không quá 2 chỗ trong cả video.
-- **Trông thế nào:** chỉ có chữ in thẳng lên bề mặt, **không thẻ nền, không khung, không viền mực**. Font Be Vietnam Pro 700, một dòng. Màu là một sắc của chính bề mặt đó (bề mặt sáng thì sẫm hơn, bề mặt tối thì nhạt hơn), độ đậm 60 đến 75 %, nên trông như chữ in hơi mờ. Chữ được tô 2 tông theo ánh sáng như bề mặt dưới nó, không phát sáng, không chuyển động riêng. Không đặt trên kính, vỏ trong suốt hay mặt cắt.
-- **Cỡ:** chiều cao chữ cái hoa 18 đến 30 px ở cảnh trung, 10 đến 18 px ở cảnh toàn, cả dòng rộng 15 đến 25 % bề ngang khung hình và không quá 2/3 bề ngang mặt đặt nó.
-- **Chỗ dễ thấy:** trên mặt lớn nhất, đục, quay về máy quay của vật chính, ở giữa hoặc phần trên giữa của mặt đó (như logo trên cửa tủ hay thân máy), không lệch vào góc. Trong khung hình nó nằm ở vùng y 500 đến 1500 px và không nằm dưới tiêu đề hay phụ đề; bị che thì dời chữ hoặc chỉnh góc máy toàn.
-- **Không che:** tên kênh không bao giờ che bộ phận đang nói, phần cắt lớp, nước hay dòng chảy. Nhãn, ô số, phụ đề không đè lên tên kênh quá 1 câu liền.
-- **Trong lời đọc và chữ trên hình:** không đọc tên kênh, không thêm watermark hay thẻ tên kênh ở góc khung. Chỉ có tên in trên vật, và dòng nguồn cuối video nếu bạn muốn.
-- **Trong mã:** `nameplate(TL.channel, bề_ngang, {surface, maxHeight})`, với `surface` là mã màu của mặt đặt chữ; mặc định độ đậm 0,7, chữ cao tối đa 4,5 cm. Hàm nằm trong `kit/web/toon.js` (D.3, bước 9); tuỳ chọn `plate` cũ không còn vẽ gì. Thiếu `"channel"` thì không vẽ gì và `render.mjs check` cảnh báo.
+- **Trông thế nào:** chữ trắng, Be Vietnam Pro SemiBold 44 (chữ hoa cao khoảng 32 px, tức chưa tới 2 % chiều cao khung), một dòng, viết như trong `"channel"` (không đổi sang chữ hoa), độ đậm 60 %, bóng đổ đen rất nhẹ (40 %, nhoè 6 px) để đọc được trên nền sáng. **Không thẻ nền, không khung, không viền mực**, không chuyển động, không nhấp nháy.
+- **Đặt ở đâu:** giữa theo chiều ngang, chân chữ ở y 1640 (khoảng 85 % chiều cao khung): dưới vật chính và dưới phụ đề, trên dải nguồn cuối (y 1740). Hiện từ khung đầu tới hết video, mờ đi cùng cảnh ở 0,5 s cuối.
+- **Không che:** nó nằm dưới mọi lớp chữ khác (nhãn, ô số, thẻ ngộ nhận, ô ý chính vẽ đè lên nó). Không xếp nhãn hay ô số đè lên nó quá 1 câu liền. Ở cảnh toàn và trung, đặt máy sao cho bộ phận đang nói không nằm ngay sau dòng chữ.
+- **Chỉ một chỗ:** không thêm tên kênh ở góc khung, trên vật hay trong lời đọc. Chỉ có dòng watermark này, và dòng nguồn cuối video nếu bạn muốn.
+- **Trong mã:** `overlay.js` tự vẽ bằng `watermark(c, TL.channel)` trong `drawOnscreen`, nên `scene.js` không cần làm gì. Thiếu `"channel"` thì không vẽ gì và `render.mjs check` cảnh báo. Hàm `nameplate` trong `toon.js` vẫn còn để in chữ lên vật khi cần, nhưng không dùng cho tên kênh.
 
 ---
 
@@ -525,7 +520,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 
 - Học phong cách (nhịp, bố cục, cách kể) của kênh tham khảo, **không chép**: logo, tên kênh, thẻ tên kênh, watermark, nhạc, giọng, ảnh bìa, kịch bản nguyên văn, hình hay cảnh quay.
 - Không đăng lại hay ghép đoạn video của người khác. Meta hạ phân phối nội dung đăng lại không phải tự làm, và trang hướng dẫn Reels khuyên tránh watermark và font của bên thứ ba.
-- Không nhãn hiệu của hãng nào trên vật. Chỉ được in **tên kênh của chính bạn** theo 5.8. Không dùng tên hãng trong lời đọc, trừ khi chủ đề bắt buộc và có nguồn.
+- Không nhãn hiệu của hãng nào trên vật, và không in tên kênh lên vật. Tên kênh của chính bạn chỉ hiện thành watermark theo 5.8. Không dùng tên hãng trong lời đọc, trừ khi chủ đề bắt buộc và có nguồn.
 - Font, model giọng, model nhận dạng giọng: chỉ dùng loại có giấy phép cho phép (Be Vietnam Pro OFL; VieNeu, Piper, Whisper theo giấy phép của từng dự án).
 - Không đưa vào Git: giọng đọc, video, model, dữ liệu dự án.
 - AI không tự đăng bài, không gửi file ra ngoài. Đăng là việc của bạn.
@@ -569,7 +564,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 27. Âm thanh: giọng rõ, nhạc và tiếng động không lấn, đỉnh ≤ 0,95.
 28. File: H.264 + AAC, 1080×1920, 30 fps, độ dài khớp dòng thời gian (ffprobe).
 29. Bản quyền: không logo, watermark, nhạc, hình của kênh khác; vật không nhãn hiệu của hãng.
-30. Tên kênh: đúng từng chữ với `"channel"`, in thẳng lên mặt lớn, đục, quay về máy quay của vật chính (hoặc chỗ thay thế ở 5.8), không thẻ nền, hơi mờ (60 đến 75 %), chữ hoa 18 đến 30 px ở cảnh trung và cả dòng 15 đến 25 % bề ngang khung; đọc được ngay ở cảnh trung; không nằm dưới tiêu đề hay phụ đề; không nằm trên kính hay vỏ trong suốt; không che bộ phận đang nói hay phần cắt lớp; không có watermark ở góc khung.
+30. Tên kênh: đúng từng chữ với `"channel"`, là một dòng watermark chữ trắng mờ 60 %, SemiBold 44, bóng nhẹ, không thẻ nền, giữa theo chiều ngang ở y 1640, đứng yên suốt video; không có tên kênh ở góc khung hay trên vật; không che bộ phận đang nói.
 
 ---
 
@@ -586,7 +581,7 @@ Quy tắc: phụ đề ở y 560 đến 680, nhãn đặt ở y > 720 hoặc l�
 8. `sh ../../kit/build.sh ten-video.mp4` (thêm `GPU=1` phía trước nếu có card): dựng hình bằng Node, trộn tiếng (`kit/mix.py`), ghép MP4. Chạy phần 9.3, báo kết quả kèm các mục chưa kiểm được.
 
 ### 10.2 Mẫu script.json
-`kit/timeline.py` đọc `id`, `scene`, `text`, `hold`, cùng `title`, `end_note` và `channel` (tên kênh in trên vật, 5.8); lời bắt đầu ở 0,4 s. `scene.js` (từ `kit/scene_template.js`) và `kit/web/camera.js` đọc thêm `beat`, `shot` và `state`. `kit/web/overlay.js` đọc `onscreen`, `kit/mix.py` đọc `onscreen`, `device` và `sfx`.
+`kit/timeline.py` đọc `id`, `scene`, `text`, `hold`, cùng `title`, `end_note` và `channel` (tên kênh, vẽ thành watermark, 5.8); lời bắt đầu ở 0,4 s. `scene.js` (từ `kit/scene_template.js`) và `kit/web/camera.js` đọc thêm `beat`, `shot` và `state`. `kit/web/overlay.js` đọc `onscreen`, `kit/mix.py` đọc `onscreen`, `device` và `sfx`.
 
 ```json
 {

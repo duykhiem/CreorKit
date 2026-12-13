@@ -12,7 +12,7 @@ Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Ngườ
 
 ## Luật không được bỏ
 
-- **Tên kênh:** nếu người dùng chưa cho biết tên kênh (trong tin nhắn, phiếu phần 0, hay ghi nhớ của bạn), **hỏi tên kênh trước khi làm bất cứ việc gì khác** và chờ trả lời. Tên đó in thẳng lên bề mặt vật chính, **ở chỗ dễ thấy, đủ to để đọc ở cảnh trung, hơi mờ, không thẻ nền** (`PROMPT.md` 5.8), qua trường `"channel"` trong `script.json`. Không đoán, không dùng tên kênh nào khác.
+- **Tên kênh:** nếu người dùng chưa cho biết tên kênh (trong tin nhắn, phiếu phần 0, hay ghi nhớ của bạn), **hỏi tên kênh trước khi làm bất cứ việc gì khác** và chờ trả lời. Tên đó hiện thành **một dòng watermark chữ trắng mờ, đứng yên ở giữa phía dưới khung hình suốt video, không thẻ nền** (`PROMPT.md` 5.8), qua trường `"channel"` trong `script.json`; `overlay.js` tự vẽ, không in lên vật. Không đoán, không dùng tên kênh nào khác.
 - **Sự thật có nguồn:** mọi con số, kỷ lục, hậu quả phải có nguồn trong `FACTS.md` (phần 2). Không đủ nguồn thì bỏ ý đó.
 - **Chỉ dùng Three.js và `kit/`.** Không viết bộ dựng mới, không đổi sang Blender hay 2D. Với mỗi video chỉ sửa file trong `videos/<slug>/` (`script.json`, `scene.js`, `FACTS.md`…). Không sửa `kit/web/toon.js`, `kit/web/parts.js`, `kit/web/overlay.js` cho riêng một video; nếu cả bộ cần thêm thành phần, sửa chung và ghi vào `PROMPT.md` phần 6.
 - **3 ảnh mẫu trước:** xuất khung 0, một cận cảnh, một cảnh cắt lớp, gửi người dùng duyệt, chờ đồng ý rồi mới dựng cả video.

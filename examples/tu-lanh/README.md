@@ -105,7 +105,7 @@ Khoảng dài nhất giữa hai móc lại: 10,9 s. Lời đọc 74 % thời lư
 | open | L19 | toàn cảnh bếp: trước tủ có vùng xanh mát nhỏ, cả phòng ngả cam | đẩy rất chậm |
 | end | L20 | cảnh bếp, cửa tủ khép lại, quạt trần quay | về đúng góc máy của khung 0 |
 
-**Tên kênh trên vật (5.8):** in ở giữa tấm che chân tủ phía trước (dải nhựa #4B5263 dưới đáy), như logo hãng; chữ #F4EDE2, cao chữ hoa khoảng 24 px ở cảnh toàn. Không in lên cửa vì cảnh đầu cửa mở toang, và không in lên vỏ vì vỏ chuyển trong suốt; tấm chân tủ giữ nguyên màu nên tên thấy được ở mọi cảnh toàn và trung. Ví dụ này để `"channel": ""`: khi dùng thật, AI phải hỏi tên kênh trước.
+**Tên kênh (5.8):** watermark chữ trắng mờ ở giữa phía dưới khung (y 1640), đứng yên suốt video, `overlay.js` tự vẽ; không in lên tủ. Ví dụ này để `"channel": ""`: khi dùng thật, AI phải hỏi tên kênh trước.
 
 ## 6. Chữ trên hình
 
