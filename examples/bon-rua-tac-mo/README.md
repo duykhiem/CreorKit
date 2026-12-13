@@ -104,7 +104,7 @@ Khoảng dài nhất giữa hai móc lại: 10,5 s. Lời đọc 74 % thời lư
 | tip | L17–L18 | tay cầm tờ giấy lau chảo, mỡ "bám" vào giấy; đổ dầu vào hộp, hộp vào thùng rác | cận |
 | end | L19–L20 | ấm nước sôi đặt xuống, rồi cắt về khối mỡ trong cống | về đúng góc máy của khung 0 |
 
-**Tên kênh (5.8):** watermark chữ trắng mờ ở giữa phía dưới khung (y 1640), đứng yên suốt video, `overlay.js` tự vẽ; không in lên chậu hay nắp cống. Ví dụ này để `"channel": ""`: khi dùng thật, AI phải hỏi tên kênh trước.
+**Tên kênh trên vật (5.8):** chỗ chính là viền trước của chậu rửa inox, chữ #3B3F4D in phẳng như dấu dập của hãng. Cảnh mở đầu (L01–L02) ở dưới cống, chưa có chậu, nên thêm chỗ thứ hai: chữ #F4EDE2 trên nắp cống gang ở đầu đường cống. Ví dụ này để `"channel": ""`: khi dùng thật, AI phải hỏi tên kênh trước.
 
 ## 6. Chữ trên hình
 

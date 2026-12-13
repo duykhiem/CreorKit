@@ -37,4 +37,4 @@ print(f"Khoảng dài nhất giữa hai móc lại: {worst} s (luật: <= 15 s)"
 ans = first_t(lambda L: L.get('beat') == 'tra-loi-loi')
 print(f"Trả lời câu hỏi lõi ở: {ans if ans is None else round(100*ans/total)} % (luật: 75-90 %)")
 ch = (S.get('channel') or '').strip()
-print(f"Tên kênh (watermark): {ch!r}" if ch else "Tên kênh (watermark): CHƯA CÓ. Hỏi người dùng tên kênh rồi điền vào \"channel\" (phần 5.8).")
+print(f"Tên kênh trên vật: {ch!r}" if ch else "Tên kênh trên vật: CHƯA CÓ. Hỏi người dùng tên kênh rồi điền vào \"channel\" (phần 5.8).")
