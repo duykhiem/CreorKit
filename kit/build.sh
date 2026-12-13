@@ -8,7 +8,7 @@
 set -e
 KIT=$(cd "$(dirname "$0")" && pwd)
 OUT=${1:-video.mp4}
-JOBS=${JOBS:-1}
+JOBS=${JOBS:-2}
 FLAG=""; [ "${GPU:-0}" = "1" ] && FLAG="--gpu"
 [ "${BROWSER:-0}" = "1" ] && FLAG="$FLAG --browser"
 PY=$(command -v python3 || command -v python || command -v py)

@@ -25,7 +25,7 @@ Dùng AI chỉ chat (không chạy được lệnh): dán phần 0 (đã điền
 | ffmpeg | có trong PATH |
 | Python 3.10 trở lên | `numpy`, `soundfile`, `soxr` để trộn tiếng |
 | Giọng đọc (tuỳ chọn) | VieNeu-TTS v3 Turbo, giọng "Hải Đăng", chạy CPU. Cài theo `PROMPT.md` D.4 và `python3 tools/setup_voice.py` |
-| Card đồ hoạ (tuỳ chọn) | Thêm `--gpu` / `GPU=1`. Không có card thì vẽ bằng CPU (SwiftShader), khoảng 0,09 s mỗi khung trên máy 4 nhân |
+| Card đồ hoạ (tuỳ chọn) | Thêm `--gpu` / `GPU=1`. Không có card thì vẽ bằng CPU (SwiftShader), 0,09 đến 0,15 s mỗi khung trên máy 4 nhân |
 
 ## Chạy thử nhanh (không cần giọng đọc)
 
@@ -56,7 +56,7 @@ Cả video có tiếng: `sh ../../kit/build.sh ten-video.mp4` (cần `pip instal
 
 ## Đã kiểm và chưa kiểm
 
-- Đã dựng thử trên CPU (Linux cloud 4 nhân, Node 22, headless-gl SwiftShader, không trình duyệt), từ một bản clone sạch làm đúng các bước trên: ảnh tĩnh trùng 99 % điểm ảnh với ảnh mẫu, clip 3 giây trong 9 giây, cả hình video 95 s trong khoảng 6 phút.
+- Đã dựng thử trên CPU (Linux cloud 4 nhân, Node 22, headless-gl SwiftShader, không trình duyệt), từ một bản clone sạch làm đúng các bước trên: ảnh tĩnh trùng 99 % điểm ảnh với ảnh mẫu, clip 3 giây trong 9 giây, cả video 95 s (có nhạc, chưa có giọng) bằng `build.sh` trong 6 đến 7 phút.
 - Chưa kiểm: `--gpu` trên Windows và macOS, cách dựng bằng trình duyệt sau lần đổi này, dựng trọn một video có giọng đọc thật.
 
 ## Ghi chú

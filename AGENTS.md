@@ -94,7 +94,7 @@ sh ../../kit/build.sh ten-video.mp4              # GPU=1 sh ../../kit/build.sh �
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration ten-video.mp4
 ```
 
-Trên CPU (không card) khoảng 0,1 s mỗi khung; 90 s video ≈ 2 700 khung, tức vài phút. Một tiến trình đã dùng nhiều nhân, nên `JOBS` lớn hơn thường không nhanh hơn.
+Trên CPU (không card) khoảng 0,1 đến 0,15 s mỗi khung; video 95 s mất 6 đến 7 phút trên máy 4 nhân. Một tiến trình đã dùng nhiều nhân, nên `JOBS` lớn hơn thường không nhanh hơn.
 
 ### 8. Kiểm tra và giao
 

@@ -17,14 +17,14 @@ Phiên bản 1.7, 13/12/2026 (1.7: dựng hình bằng Node, không cần trình
 
 Prompt này **không tự dựng hình**. AI viết kịch bản và các bảng. Hình 3D dựng bằng **Three.js**, chạy thẳng trong Node.js qua thư viện `gl` (headless-gl: WebGL 2 không cần trình duyệt, không cần màn hình). Trên Linux không có card nó vẽ bằng CPU (SwiftShader, đi kèm gói npm). Mỗi khung được vẽ ở đúng giây t = khung / 30, rồi đưa thẳng vào ffmpeg. Toàn bộ mã nằm trong thư mục **`kit/`** của repo này. AI khác chỉ cần clone repo; thiếu `kit/` thì nó chỉ làm được phần chữ.
 
-> **Đã dựng thử (13/12/2026), trên CPU, không có trình duyệt.** Node 22, `gl` 10.0.0-rc.2 (SwiftShader), three 0.187.0, cảnh mẫu `kit/scene_template.js` với kịch bản tủ lạnh và tên kênh thử. Kết quả: ảnh 1080×1920 trùng 99 % điểm ảnh với ảnh mẫu cũ dựng bằng Chromium (`docs/samples/khung-0.png`; phần khác chỉ ở mép chữ), đúng màu hex, viền mực #292B36 khoảng 3 px, font Be Vietnam Pro có dấu đủ, tên kênh in trên bảng điều khiển. Tốc độ khoảng 0,09 s mỗi khung cho một tiến trình trên máy cloud 4 nhân (clip 3 giây mất 9 giây). Cả hình của video 95 s (2 854 khung) mất 6 phút với `JOBS=2`; chia nhiều tiến trình không nhanh hơn vì một tiến trình đã dùng nhiều nhân. Chưa thử: `--gpu` trên Windows (Direct3D 11) và macOS, ghép giọng đọc thật. Lần đầu dùng với vật mới vẫn phải xuất 3 ảnh mẫu (bước 5 ở D.2) và so với phần 5.
+> **Đã dựng thử (13/12/2026), trên CPU, không có trình duyệt.** Node 22, `gl` 10.0.0-rc.2 (SwiftShader), three 0.187.0, cảnh mẫu `kit/scene_template.js` với kịch bản tủ lạnh và tên kênh thử. Kết quả: ảnh 1080×1920 trùng 99 % điểm ảnh với ảnh mẫu cũ dựng bằng Chromium (`docs/samples/khung-0.png`; phần khác chỉ ở mép chữ), đúng màu hex, viền mực #292B36 khoảng 3 px, font Be Vietnam Pro có dấu đủ, tên kênh in trên bảng điều khiển. Tốc độ trên máy cloud 4 nhân: 0,09 đến 0,15 s mỗi khung cho một tiến trình (clip 3 giây đầu mất 9 giây). Cả video 95 s (2 854 khung, có trộn nhạc và tiếng động, chưa có giọng) mất 7 phút với `JOBS=1` và 6 phút với `JOBS=2`; thêm tiến trình nữa không nhanh hơn vì một tiến trình đã dùng nhiều nhân. Chưa thử: `--gpu` trên Windows (Direct3D 11) và macOS, ghép giọng đọc thật. Lần đầu dùng với vật mới vẫn phải xuất 3 ảnh mẫu (bước 5 ở D.2) và so với phần 5.
 
 ### D.1 Mỗi cách dùng làm được tới đâu
 
 | Bạn có gì | Làm được | Không làm được |
 |---|---|---|
 | AI chỉ chat (ChatGPT, Gemini, Claude trên web không có công cụ) | Phần 0 đến 9: FACTS.md, kịch bản, `script.json`, bảng nhịp, danh sách cảnh, chữ trên hình, tiếng động. Có thể viết thử `scene.js` cho vật mới theo D.3. | Không đọc lời, không dựng hình, không xuất MP4. Mã nó viết chưa ai chạy, bạn phải chạy trên máy mình. |
-| Máy có Node.js 22 trở lên, ffmpeg, Python 3 (kể cả máy cloud chặn tải trình duyệt) | Toàn bộ, bằng `kit/`. Không cần Chromium. | Không có card đồ hoạ thì vẽ bằng CPU (SwiftShader): khoảng 0,09 s mỗi khung trên máy cloud 4 nhân. |
+| Máy có Node.js 22 trở lên, ffmpeg, Python 3 (kể cả máy cloud chặn tải trình duyệt) | Toàn bộ, bằng `kit/`. Không cần Chromium. | Không có card đồ hoạ thì vẽ bằng CPU (SwiftShader): 0,09 đến 0,15 s mỗi khung trên máy cloud 4 nhân. |
 | Máy Windows có card NVIDIA (ví dụ GTX 1070 Ti) | Toàn bộ, thêm `--gpu` để vẽ bằng card qua Direct3D 11. | Chưa thử trên Windows. `build.sh` cần Git Bash. |
 
 ### D.2 Quy trình
@@ -38,7 +38,7 @@ Mỗi video một thư mục `videos/<slug>/`, tạo bằng `python3 tools/new_v
 | 3. Cảnh 3D | sửa `scene.js` (đã chép sẵn từ `kit/scene_template.js`), thay phần `OBJECT` (D.3) | Căn phòng, vật, dòng chảy, các góc máy |
 | 4. Kiểm máy | `node ../../kit/render.mjs check` (thêm `--gpu` nếu dùng card) | In tên bộ vẽ WebGL, font đã nạp chưa, số câu, độ dài |
 | 5. Ảnh mẫu | `node ../../kit/render.mjs still 0 khung0.png`, thêm một cận cảnh và một cảnh cắt lớp, ví dụ `still 20 khung1.png` | 3 ảnh PNG gửi duyệt trước khi dựng cả video |
-| 6. Dựng, trộn, ghép | `sh ../../kit/build.sh ten-video.mp4` (card đồ hoạ: `GPU=1 sh ../../kit/build.sh ten-video.mp4`) | Dựng hình bằng Node (mặc định 1 tiến trình, đổi bằng `JOBS=n`), ghép, trộn nhạc và tiếng động (`kit/mix.py`), xuất MP4 |
+| 6. Dựng, trộn, ghép | `sh ../../kit/build.sh ten-video.mp4` (card đồ hoạ: `GPU=1 sh ../../kit/build.sh ten-video.mp4`) | Dựng hình bằng Node (mặc định 2 tiến trình, đổi bằng `JOBS=n`), ghép, trộn nhạc và tiếng động (`kit/mix.py`), xuất MP4 |
 
 Các file trong `kit/`:
 
@@ -52,7 +52,7 @@ Các file trong `kit/`:
 | `web/overlay.js` | Vẽ chữ bằng Canvas 2D (trong Node hay trong trang đều được): tiêu đề, phụ đề karaoke, nhãn neo vào điểm 3D, thẻ mục, ô số, thẻ câu đố, đếm ngược, thẻ ngộ nhận kèm tem, ô "?", ghi chú minh hoạ, dải nguồn. Đọc trường `onscreen` của từng câu, nên đổi chữ chỉ cần sửa `script.json`. |
 | `scene_template.js` | Cảnh mẫu chạy được ngay với bất kỳ `script.json` nào: căn bếp và một thiết bị giả có các điểm neo `vo`, `bom`, `nong`, `van`, `ong`, `bang-dieu-khien`. |
 | `render-browser.mjs` | Cách dựng phụ, tuỳ chọn: mở một máy chủ tĩnh trên 127.0.0.1, mở Chromium bằng playwright-core, gọi `renderFrame` cho từng khung. Gọi qua `render.mjs --browser`, thêm `--gpu` hoặc `--headed`. Chỉ dùng trên máy đã cho phép có Chromium. |
-| `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 1), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
+| `build.sh` | Chia video theo khung thành `JOBS` đoạn (mặc định 2), dựng song song, ghép, trộn tiếng, ghép tiếng AAC 192 kbps. Tự tìm `kit/` theo đường dẫn của chính nó. |
 | `timeline.py`, `mix.py`, `tts_vieneu.py` | Python, chỉ lo thời gian, nhạc và tiếng động (7.2), giọng đọc (7.1). Không vẽ gì. |
 
 ### D.3 Dựng một vật mới bằng khối có sẵn của Three.js
