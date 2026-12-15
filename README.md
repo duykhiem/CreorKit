@@ -1,6 +1,6 @@
 # CreorKit
 
-**Chạy trong sandbox** · [Các URL theo từng tính năng](docs/sandbox.md) · [Danh sách tên miền để sao chép](docs/sandbox-domains.txt)
+**Chạy trong sandbox** · [Các URL theo từng tính năng](docs/sandbox.md) · [Danh sách wildcard để sao chép](docs/sandbox-domains.txt) · [Tên miền cụ thể](docs/sandbox-domains-exact.txt)
 
 **Ưu tiên model 3D miễn phí.** Đọc [tìm, xem và chọn model](docs/free3d.md). Công cụ `python tools/free3d.py search "alarm clock"` tìm bằng tiếng Anh, mở rộng các tên đồng nghĩa và tải chỉ mục Poly Haven ở lần đầu. Có thể tìm thêm trên Sketchfab, nhập ZIP Kenney và dùng vật liệu PBR. Dự án không dùng dịch vụ trả phí.
 

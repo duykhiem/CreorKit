@@ -2,7 +2,7 @@
 
 **Nếu đã có thư viện, font, tài sản 3D, kịch bản và các tệp lời đọc, dựng bằng Node và ghép MP4 không cần Internet.** Máy cần có Node.js 22+, Python 3.10+, Git và FFmpeg. Máy Windows chạy `build.sh` qua Git Bash. Kiểm tra Python trong shell đó có import được `numpy`, `soundfile` và `soxr`.
 
-[Danh sách tên miền để sao chép](sandbox-domains.txt) dùng cho HTTPS đi ra cổng 443. Danh sách gồm cả cài đặt, tìm model, tải GLB và tải giọng. Mỗi dòng là một hostname. Nếu sandbox nhận URL, thêm `https://` và cho phép các đường dẫn bên dưới. Có thể chỉ mở từng nhóm trong thời gian sử dụng.
+[Sao chép toàn bộ danh sách wildcard](sandbox-domains.txt) để cho phép HTTPS đi ra cổng 443. File gộp các tên miền cài đặt, tìm model, tải GLB, tải giọng và các nguồn tùy chọn. Mỗi dòng là một tên miền hoặc mẫu `*.`. Giữ riêng tên miền gốc vì mẫu con có thể không bao gồm tên miền gốc. Wildcard mở cả những tên miền con mà CreorKit không trực tiếp gọi. Nếu sandbox chỉ nhận tên miền cụ thể, dùng [danh sách không có wildcard](sandbox-domains-exact.txt) và chọn thêm từng nguồn tùy chọn ở cuối trang.
 
 ## Cài đặt và cập nhật
 
@@ -30,9 +30,9 @@ Quyền ghi Git, chạy tiến trình và dùng GPU do sandbox quản lý riêng
 
 [setup_voice.py](../tools/setup_voice.py) dùng API tại `https://huggingface.co/api/models/` và hai kho [VieNeu-TTS-v3-Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) và [MOSS-Audio-Tokenizer-Nano-ONNX](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX). VieNeu 3.8.7 cũng có thể kiểm tra tệp giọng bổ sung trên Hub khi khởi tạo, kể cả khi đã có ONNX. Kết xuất từ lời đọc WAV đã lưu không gọi VieNeu.
 
-Mở các dòng từ `huggingface.co` đến cuối [file tên miền](sandbox-domains.txt) khi tải giọng. [Hướng dẫn mạng của Hugging Face](https://huggingface.co/docs/hub/main/models-downloading#downloading-behind-a-proxy-or-firewall) liệt kê máy chủ Xet và CDN. Dùng tên đầy đủ nếu wildcard chỉ khớp một cấp. URL chuyển hướng có chữ ký tạm thời, nên cấu hình theo hostname và cho phép tham số truy vấn.
+Mở các dòng từ `huggingface.co` đến hết `*.gcp.cdn.hf.co` trong [file tên miền](sandbox-domains.txt) khi tải giọng. [Hướng dẫn mạng của Hugging Face](https://huggingface.co/docs/hub/main/models-downloading#downloading-behind-a-proxy-or-firewall) liệt kê máy chủ Xet và CDN. Các mẫu riêng cho Xet và CDN hỗ trợ sandbox khớp wildcard một cấp. URL chuyển hướng có chữ ký tạm thời, nên cấu hình theo hostname và cho phép tham số truy vấn.
 
-## Tùy chọn ngoài danh sách mặc định
+## Các nguồn tùy chọn đã có trong danh sách wildcard
 
 - Duyệt trang model và tải thủ công tùy nguồn dùng `https://polyhaven.com/`, `https://sketchfab.com/`, `https://kenney.nl/`, `https://www.innerscene.com/` hoặc `https://raw.githubusercontent.com/`. Các nguồn nghiên cứu cho từng chủ đề phụ thuộc vào kịch bản.
 - `--browser` với Chromium đã có cần kết nối nội bộ `http://127.0.0.1:<cổng động>/` theo [render-browser.mjs](../kit/render-browser.mjs). Bộ dựng Node mặc định không mở cổng này. Chỉ khi cài Chromium qua Playwright mới cần xét `https://cdn.playwright.dev/`, `https://playwright.download.prss.microsoft.com/` và đích chuyển hướng của bản cài tương ứng.
