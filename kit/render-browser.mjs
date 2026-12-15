@@ -55,7 +55,8 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.error('page error:', e.message));
 page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/kit/web/index.html`);
+const options=new URLSearchParams({look:process.env.CREOR_LOOK||'',ao:process.env.CREOR_AO||''});
+await page.goto(`http://127.0.0.1:${port}/kit/web/index.html?${options}`);
 await page.waitForFunction(() => window.READY || window.ERROR, null, { timeout: 180000 });
 const err = await page.evaluate(() => window.ERROR);
 if (err) { console.error(err); await browser.close(); server.close(); process.exit(1); }
@@ -71,7 +72,12 @@ try {
     if (!info.channel) console.log('WARNING: script.json has no "channel": the channel name will not appear (PROMPT.md 5.8).');
     if (!info.font800 || !info.font600) console.log('WARNING: Be Vietnam Pro not loaded: run npm install in the kit folder.');
   } else if (mode === 'still') {
-    fs.writeFileSync(rest[1], await frameAt(parseFloat(rest[0]))); console.log('wrote', rest[1]);
+    if(!rest.length || rest.length%2) throw Error('still expects pairs: <seconds> <image.png> ...');
+    for(let i=0;i<rest.length;i+=2){
+      const t=Number(rest[i]);
+      if(!Number.isFinite(t) || t<0 || t>TL.duration) throw Error('Invalid frame time: '+rest[i]);
+      fs.writeFileSync(rest[i+1], await frameAt(t)); console.log('wrote', rest[i+1]);
+    }
   } else {
     const out = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;

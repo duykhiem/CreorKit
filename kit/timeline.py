@@ -30,7 +30,7 @@ for L in S['lines']:
     t = t1+float(L.get('hold', 0)); prev = L
 out = {'fps': 30, 'w': 1080, 'h': 1920, 'duration': round(t+TAIL, 3), 'estimated': D is None,
        'lines': lines, 'title': S.get('title', ''), 'end_note': S.get('end_note', ''),
-       'channel': S.get('channel', '').strip()}
+       'channel': S.get('channel', '').strip(), 'look': S.get('look','studio')}
 json.dump(out, open('timeline.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('duration', out['duration'], '(estimated at 4.5 syllables/s)' if D is None else '')
 for l in lines: print(l['id'], l['scene'], l['t0'], l['t1'])

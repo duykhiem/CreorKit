@@ -18,6 +18,8 @@ import path from 'node:path';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { studioPass } from './web/studio.js';
+import { modelLoader, lightModels } from './web/assets.js';
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter(a => a.startsWith('--')));
@@ -70,14 +72,30 @@ const ctx3 = glCanvas.getContext('webgl2', { antialias: false, alpha: false, pre
 if (!ctx3) { console.error('could not create a WebGL 2 context: ' + why); process.exit(1); }
 THREE.ColorManagement.enabled = false;                       // hex values go to the screen unchanged
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, context: ctx3, antialias: false });
+renderer.debug.onShaderError=(gl,program,vs,fs)=>{
+  throw Error([gl.getProgramInfoLog(program),gl.getShaderInfoLog(vs),gl.getShaderInfoLog(fs)].join('\n'));
+};
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, stencilBuffer: true });   // 4× MSAA like the browser page; stencil for see-through parts (toon.js setAlpha)
+const look=process.env.CREOR_LOOK || TL.look || 'studio';
+K.setLook(look);
+const studio=look==='studio' && process.env.CREOR_AO!=='0' ? studioPass(W,H) : null;
+const rt = new THREE.WebGLRenderTarget(W, H, { samples: studio?0:4, depthBuffer: !studio, stencilBuffer: !studio });
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
-const world = S.build({ THREE, K, M, TL });                     // after the fonts: the nameplate draws text
+const model=modelLoader(async file=>new Uint8Array(await fs.promises.readFile(file)).buffer, async bytes=>{
+  const image=await napi.loadImage(Buffer.from(bytes));
+  const ctx=napi.createCanvas(image.width,image.height).getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,image.width,image.height).data;
+  const tex=new THREE.DataTexture(new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength),image.width,image.height);
+  tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;
+  return tex;
+});
+const world = await S.build({ THREE, K, M, TL, model });
 scene.background = new THREE.Color(world.background || '#f7f3ec');
 scene.add(world.root);
+const environment=lightModels(world,scene,renderer);
 const SHOT = shotList(TL.lines);
 
 // ---------------- 2D canvas for the finished frame: 3D pixels first, then the text on top
@@ -91,7 +109,9 @@ function drawFrame(t) {
   const st = world.update(t) || {};
   const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
   cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
-  renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+  if(studio) studio.render(renderer,scene,cam,rt);
+  else { renderer.setRenderTarget(rt); renderer.render(scene, cam); }
+  renderer.setRenderTarget(null);
   renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
   for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * row, (H - y) * row), y * row);   // GL rows are bottom-up
   ctx.putImageData(img, 0, 0);
@@ -103,16 +123,34 @@ try {
     const e = ctx3.getExtension('WEBGL_debug_renderer_info');
     const info = { engine: 'node + headless-gl (no browser)', backend: backend || process.env.HEADLESS_GL_BACKEND || 'auto',
       renderer: e ? ctx3.getParameter(e.UNMASKED_RENDERER_WEBGL) : ctx3.getParameter(ctx3.RENDERER),
-      webgl2: renderer.capabilities.isWebGL2, msaa: rt.samples, fonts: fontsOk,
+      webgl2: renderer.capabilities.isWebGL2, msaa: studio?4:rt.samples, look, ao:!!studio, fonts: fontsOk,
       duration: TL.duration, lines: TL.lines.length, estimated: !!TL.estimated, channel: TL.channel || null };
     console.log(JSON.stringify(info, null, 1));
+    if(world.placeholder) console.warn('DRAFT: replace the placeholder object in scene.js and remove placeholder:true.');
+    const geometry={}, finishes={};
+    world.root.traverse(m=>{
+      if(!m.isMesh || m.parent?.userData.outline===m) return;
+      const type=m.geometry.type, key=m.userData.finish || 'other';
+      geometry[type]=(geometry[type]||0)+1;
+      finishes[key]=(finishes[key]||0)+1;
+      const pos=m.geometry.attributes.position;
+      if(!pos || !pos.count || !pos.array.every(Number.isFinite)) throw Error('Empty or non-finite mesh: '+(m.name||type));
+    });
+    console.log(JSON.stringify({geometry,finishes}));
+    if(!Object.keys(finishes).some(f=>!['other','satin','matte'].includes(f)))
+      console.warn('Check material separation on close-ups: only default or matte surfaces detected.');
     if (/swiftshader|llvmpipe/i.test(info.renderer)) console.log('CPU rendering (SwiftShader): works, slower than a graphics card.');
     if (!info.channel) console.log('WARNING: script.json has no "channel": the channel name will not appear (PROMPT.md 5.8).');
     if (!fontsOk) console.log('WARNING: Be Vietnam Pro not found: run npm install in the kit folder.');
     const t0 = Date.now(); drawFrame(0); console.log('one frame:', Date.now() - t0, 'ms (first frame includes shader compile)');
   } else if (mode === 'still') {
-    drawFrame(parseFloat(rest[0]));
-    fs.writeFileSync(rest[1], await out.encode('png')); console.log('wrote', rest[1]);
+    if (!rest.length || rest.length%2) throw Error('still expects pairs: <seconds> <image.png> ...');
+    for(let i=0;i<rest.length;i+=2){
+      const t=Number(rest[i]);
+      if(!Number.isFinite(t) || t<0 || t>TL.duration) throw Error('Invalid frame time: '+rest[i]);
+      drawFrame(t);
+      fs.writeFileSync(rest[i+1], await out.encode('png')); console.log('wrote', rest[i+1]);
+    }
   } else {
     const file = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
@@ -131,6 +169,6 @@ try {
     console.log('wrote', file);
   }
 } finally {
-  rt.dispose(); renderer.dispose();
+  environment?.dispose(); studio?.dispose(); rt.dispose(); renderer.dispose();
 }
 }

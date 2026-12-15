@@ -20,7 +20,7 @@ export const SHOTS = {
 };
 
 // ---------------------------------------------------------------- OBJECT (replace for each topic)
-// Placeholder appliance 0.60 × 0.85 × 0.60 m against the back wall: transparent shell, a loop of pipe with
+// Placeholder appliance 0.60 × 0.85 × 0.60 m against the back wall: removable front, a loop of pipe with
 // water running in it, a pump that spins, a heater that glows, a valve and a control panel.
 const X0 = -0.40, X1 = 0.20, Z0 = -1.24, Z1 = -0.64, HT = 0.85;
 const LOOP = [[-0.28, 0.12, -0.95], [-0.28, 0.62, -0.95], [0.08, 0.62, -0.95], [0.08, 0.12, -0.95], [-0.28, 0.12, -0.95]];
@@ -31,7 +31,9 @@ export const ANCHORS = {            // names used by "anchor" in script.json →
 
 // M = kit/web/parts.js: rounded boxes, bent pipes, fins, vents, screws, gaskets, layered cutaway walls (PROMPT.md D.6).
 // The placeholder below uses K and M.contactShadow; a real object should use more of M (see examples/tu-lanh/scene.js).
-export function build({ THREE, K, M, TL }) {
+export async function build({ THREE, K, M, TL, model }) {
+  // Replace OBJECT using real reference views, or import parts by name, for example
+  // const body = await model('assets/body.glb', {height:0.85}); root.add(body);
   const { box, lathe, tube, part, drops, flowPoints, nameplate, OL } = K;
   const root = new THREE.Group();
   const add = m => { root.add(m); return m; };
@@ -49,7 +51,8 @@ export function build({ THREE, K, M, TL }) {
   leaf.position.set(-1.15, 0.36, -0.95); leaf.scale.set(0.17, 0.15, 0.17);
 
   // OBJECT parts
-  add(tube(LOOP, 0.016, P.pipe, { outline: OL.part, alpha: 0.45 }, true));   // see-through so the water inside shows
+  add(M.pipe(LOOP, 0.016, P.pipe, { outline: OL.fine, alpha: 0.28, finish:'glass' },0.04));
+  const path=M.pathPoints(LOOP,0.04);
   const pump = add(part(new THREE.CylinderGeometry(1, 1, 1, 36), P.moving, { outline: OL.part }));
   pump.position.set(-0.1, 0.12, -0.95); pump.scale.set(0.07, 0.16, 0.07); pump.rotation.order = 'ZYX'; pump.rotation.z = Math.PI / 2;   // spin about its own axis, then lie along X
   const heater = add(box(-0.2, 0, 0.37, 0.43, -0.97, -0.93, P.hot, { outline: OL.part }));
@@ -58,7 +61,7 @@ export function build({ THREE, K, M, TL }) {
   const btn = add(part(new THREE.CylinderGeometry(1, 1, 1, 24), P.power, { outline: OL.fine }));
   btn.position.set(0.12, HT - 0.05, Z1 + 0.012); btn.scale.set(0.018, 0.01, 0.018); btn.rotation.x = Math.PI / 2;
   // CHANNEL NAME (5.8): printed on the main object's front panel like a maker's logo. The panel stays opaque
-  // when the shell turns see-through, so the name is visible in every wide and medium shot. Text comes from
+  // when the front cover lifts off, so the name is visible in every wide and medium shot. Text comes from
   // "channel" in script.json; with no name, nothing is drawn and `render.mjs check` warns.
   if (TL.channel) {
     const logo = add(nameplate(TL.channel, 0.34, { surface: P.panel, maxHeight: 0.07 }));
@@ -66,7 +69,14 @@ export function build({ THREE, K, M, TL }) {
   }
   const water = add(drops(P.water));
   add(M.contactShadow(X1 - X0, Z1 - Z0, { r: 0.01, soft: 0.08, strength: 0.36 })).position.set((X0 + X1) / 2, 0.001, (Z0 + Z1) / 2);
-  const shell = add(box(X0, X1, 0, HT - 0.1, Z0, Z1, P.shell, { outline: OL.body }));   // outer shell, see-through when cut
+  const casing={outline:OL.fine,finish:'enamel'};
+  add(M.rbox(X0,X1,0,.035,Z0,Z1,.006,P.plinth,casing));
+  add(M.rbox(X0,X1,.035,HT,Z0,Z0+.018,.004,P.shell,casing));
+  add(M.rbox(X0,X0+.015,.035,HT,Z0+.018,Z1,.003,P.shell,casing));
+  add(M.rbox(X1-.015,X1,.035,HT,Z0+.018,Z1,.003,P.shell,casing));
+  add(M.rbox(X0+.015,X1-.015,HT-.017,HT,Z0+.018,Z1-.006,.004,P.shell,casing));
+  const shell=add(M.rbox(X0+.016,X1-.016,.036,HT-.102,Z1-.014,Z1,.004,P.shell,casing));
+  const open=M.explode([[shell,[0,0,.08]]]);
 
   // STATE: each line may carry "state": {"flow": 1, "hot": 1, "spin": 0}; a value eases to the new level over
   // 0.6 s from that line's start and holds until another line changes it.
@@ -80,12 +90,12 @@ export function build({ THREE, K, M, TL }) {
 
   function update(t) {
     const cut = ease(t, cutLine.t0 + 0.3, cutLine.t0 + 1.6) * (1 - ease(t, last.t0, last.t0 + 1.3));
-    K.setAlpha(shell, 1 - 0.87 * cut);                     // opaque 1.0 closed -> 0.13 open (5.5)
+    open(cut); K.setAlpha(shell,1-cut);
     const hot = keyed('hot', t), spin = keyed('spin', t, 1), flow = keyed('flow', t, 1) * cut;
     heater.userData.setEmis([0.25 * hot, 0.08 * hot, 0]);
     pump.rotation.y = t * 2.6 * spin;                      // 2.6 rad/s (5.6)
-    water.userData.set(flow > 0.05 ? flowPoints(LOOP, t) : [], 0.008);
+    water.userData.set(flow > 0.05 ? flowPoints(path, t) : [], 0.008);
     return { cut };
   }
-  return { root, anchors: ANCHORS, shots: SHOTS, background: P.bg, update };
+  return { root, anchors: ANCHORS, shots: SHOTS, background: P.bg, update, placeholder:true };
 }

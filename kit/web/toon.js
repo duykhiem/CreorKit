@@ -1,15 +1,28 @@
 // Creor Studio — cel-shaded material + ink outline for Three.js (spec: PROMPT.md 5.2 and 5.3).
-// Two tones with smoothstep(0.02, 0.10, N·L),
-// shadow = base × (0.80, 0.81, 0.88), a touch brighter on up-facing planes, shader-only tile/plank patterns.
+// Studio uses the two-tone key with a sky fill and a material-dependent highlight.
+// Classic retains the original two-tone response.
 // Outline = inverted hull: a back-face copy pushed out along a welded normal by a fixed number of SCREEN pixels.
 // Colours are raw sRGB hex values: render.mjs (and web/main.js) turn colour management off and outputs without conversion,
-// so a #F0955A part renders as exactly #F0955A on its lit side.
+// so surface colours and texture samples share the same space.
 import * as THREE from 'three';
 
 export const VIEWPORT = new THREE.Vector2(1080, 1920);   // drawing-buffer size, used by the outline width
 export const LIGHT = new THREE.Vector3(-0.55, 0.85, 0.65); // direction TO the light, world space (Y up)
 export const OUTLINE_INK = '#292b36';
 export const OL = { body: 2.6, part: 2.2, fine: 1.3 };     // × 1.35 = 3.5 px, 3.0 px, 1.8 px
+// Shared across all draw calls, including old scenes. Set before building a scene.
+const relief = { value: 1 };
+export function setLook(name = 'studio') {
+  if (!['classic', 'studio'].includes(name)) throw new Error('look must be studio or classic');
+  relief.value = name === 'classic' ? 0 : 1;
+}
+// highlight strength, gloss exponent, environment reflection, grazing sheen
+export const finishes = {
+  satin: [0.14, 38, 0.06, 0.12], metal: [0.45, 90, 0.66, 0.26],
+  enamel: [0.32, 100, 0.17, 0.19], rubber: [0.042, 14, 0, 0.07],
+  fabric: [0.03, 9, 0, 0.27], glass: [0.58, 165, 0.26, 0.55],
+  matte: [0.025, 8, 0, 0.04]
+};
 // 2D canvas maker for text textures (nameplate). The browser page uses <canvas>; the Node renderer
 // (render.mjs) swaps in @napi-rs/canvas with setCanvasFactory, so the same scene code runs in both.
 let makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -33,6 +46,13 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = /* glsl */`
+uniform float relief;
+uniform vec4 finish;
+uniform vec3 perforation;
+#ifdef ALBEDO
+uniform sampler2D albedo;
+varying vec2 coord;
+#endif
 uniform vec3 col; uniform float alpha; uniform vec3 L; uniform int mat; uniform vec3 emis;
 varying vec3 v_w; varying vec3 v_n; varying vec3 v_l;
 float gridline(vec2 p, float s, float w){ vec2 g = abs(fract(p/s-0.5)-0.5)*s; float d = min(g.x,g.y); return 1.0-smoothstep(w*0.5, w, d); }
@@ -40,6 +60,17 @@ void main(){
   vec3 n = normalize(v_n); if(!gl_FrontFacing) n = -n;
   float lit = smoothstep(0.02, 0.10, dot(n, normalize(L)));
   vec3 base = col;
+#ifdef ALBEDO
+  base *= texture2D(albedo, coord).rgb;
+#endif
+  // Regular through-holes on a local Y cylinder. Use the same mask on the inside.
+  if(perforation.x>0.0){
+    vec2 uv=vec2(atan(v_l.z,v_l.x)*perforation.x/6.2831853,v_l.y/perforation.y);
+    uv.x+=0.5*mod(floor(uv.y),2.0);
+    float d=length(fract(uv)-0.5)-perforation.z;
+    if(d<0.0) discard;
+    base*=0.72+0.28*smoothstep(0.0,0.08,d);
+  }
   if(mat==1){ base = mix(base, base*0.86, gridline(v_w.xy, 0.15, 0.006)); }                       // wall tiles 15 cm
   if(mat==2){ vec2 q = vec2(atan(v_l.z, v_l.x)*3.0, v_l.y*9.0); vec2 g = abs(fract(q)-0.5);
               base = mix(base*0.78, base, smoothstep(0.28,0.34,max(g.x,g.y))); }                   // mesh / filter holes
@@ -47,6 +78,20 @@ void main(){
   if(mat==4){ base = mix(base, base*0.92, gridline(vec2(v_w.x, v_w.y*3.0), 0.16, 0.004)); }       // stripes
   vec3 c = mix(base*vec3(0.80,0.81,0.88), base, lit);
   c *= 0.96 + 0.06*max(n.y, 0.0);
+  if(relief>0.0){
+    vec3 v = normalize(cameraPosition-v_w), l=normalize(L);
+    float key=dot(n,l), edge=pow(1.0-clamp(dot(n,v),0.0,1.0),3.0);
+    vec3 r=reflect(-v,n);
+    // Broad softbox and narrower strip reflected by turned, bevelled surfaces.
+    float strip=smoothstep(.87,.965, dot(r,normalize(vec3(.85,.35,-.38))));
+    float env=.75+.29*r.y+.23*smoothstep(.07,.13,r.y)+.37*strip
+              -.25*smoothstep(.18,.24,r.y)*(1.-smoothstep(.33,.41,r.y));
+    vec3 fill=mix(vec3(.56,.62,.73),vec3(.92,.965,1.),.5+.5*n.y);
+    vec3 diffuse=base*(fill*.78+.23*lit+.14*max(0.,key));
+    float gloss=pow(max(dot(n,normalize(l+v)),0.),finish.y);
+    c=mix(diffuse,base*env,finish.z)+finish.x*(gloss+.46*strip)
+      +finish.w*edge*vec3(.75,.87,1.);
+  }
   gl_FragColor = vec4(c + emis, alpha);
 }`;
 const OVS = /* glsl */`
@@ -87,10 +132,15 @@ export function withOutlineNormals(g) {
   return g;
 }
 
-function toonMaterial(color, alpha, mat, emis) {
+function toonMaterial(color, alpha, mat, emis, finish='satin', holes, map) {
+  if (!Object.hasOwn(finishes,finish)) throw new Error('Unknown finish: '+finish);
   const u = { col: { value: hx(color) }, alpha: { value: alpha }, L: { value: LIGHT.clone() }, mat: { value: mat },
+              relief, finish: {value:new THREE.Vector4(...finishes[finish])},
+              perforation: {value:new THREE.Vector3(...(holes || [0,1,0]))},
               emis: { value: new THREE.Vector3(...emis) }, nmW: { value: new THREE.Matrix3() } };
-  return new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
+  if (map) u.albedo = {value:map};
+  const vertexShader=map ? 'varying vec2 coord;\n'+VS.replace('void main(){','void main(){ coord=uv;') : VS;
+  return new THREE.ShaderMaterial({ uniforms: u, vertexShader, defines:map?{ALBEDO:1}:{}, fragmentShader: FS, side: THREE.DoubleSide,
                                     transparent: alpha < 1, depthWrite: alpha >= 1 });
 }
 function outlineMaterial(width, ink) {
@@ -103,12 +153,18 @@ const keepNormalMatrix = obj => { obj.onBeforeRender = () => obj.material.unifor
 
 /** One part: a cel-shaded mesh with its ink outline as a child.
  *  opts: outline (OL.body / OL.part / OL.fine / 0), alpha, mat (0 plain, 1 tiles, 2 mesh, 3 planks, 4 stripes), emis [r,g,b], ink */
-export function part(geom, color, { outline = OL.part, alpha = 1, mat = 0, emis = [0, 0, 0], ink = OUTLINE_INK } = {}) {
-  withOutlineNormals(geom);
-  const mesh = new THREE.Mesh(geom, toonMaterial(color, alpha, mat, emis)); keepNormalMatrix(mesh);
+export function part(geom, color, { outline = OL.part, alpha = 1, mat = 0, emis = [0, 0, 0], ink = OUTLINE_INK,
+  finish = mat===1 || mat===3 ? 'matte' : 'satin', holes, map } = {}) {
+  if (holes) outline = 0; // an inverted hull would cover the perforations
+  if (outline > 0) withOutlineNormals(geom);
+  else if (!geom.getAttribute('normal')) geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, toonMaterial(color, alpha, mat, emis, finish, holes, map)); keepNormalMatrix(mesh);
   if (outline > 0) { const o = new THREE.Mesh(geom, outlineMaterial(outline, ink)); keepNormalMatrix(o); mesh.add(o); mesh.userData.outline = o; }
   mesh.userData.setAlpha = a => setAlpha(mesh, a);
+  mesh.userData.baseAlpha = alpha;
+  mesh.userData.finish = finish;
   mesh.userData.setEmis = e => mesh.material.uniforms.emis.value.set(...e);
+  if (alpha < 1 && relief.value) setAlpha(mesh,alpha);
   return mesh;
 }
 export function setAlpha(mesh, a) {

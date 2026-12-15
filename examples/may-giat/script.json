@@ -1,0 +1,31 @@
+{
+  "title": "Nước thoát ra | [bằng đường nào?]",
+  "channel": "",
+  "lines": [
+    {
+      "id": "L01",
+      "scene": "front",
+      "text": "",
+      "hold": 3
+    },
+    {
+      "id": "L02",
+      "scene": "inside",
+      "beat": "kham-pha",
+      "text": "",
+      "hold": 4
+    },
+    {
+      "id": "L03",
+      "scene": "fabric",
+      "text": "",
+      "hold": 4
+    },
+    {
+      "id": "L04",
+      "scene": "end",
+      "text": "",
+      "hold": 2
+    }
+  ]
+}

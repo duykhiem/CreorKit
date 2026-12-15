@@ -19,7 +19,7 @@ Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Ngườ
 - **Nói đúng điều đã làm:** không nói đã dựng, đã nghe, đã kiểm hình khi chưa chạy. Báo rõ cái gì chưa kiểm được.
 - **Không đăng, không gửi file ra ngoài, không commit hay push** video, giọng đọc, model hay kịch bản của người dùng vào repo này trừ khi người dùng bảo. `videos/` đã nằm trong `.gitignore`.
 - **Không chép** logo, tên kênh, watermark, nhạc, hình, cảnh quay hay kịch bản của kênh khác; không nhãn hiệu hãng trên vật (phần 8).
-- Cài phần mềm, tải model, hay dùng dịch vụ trả phí trên máy người dùng: hỏi trước nếu môi trường của bạn yêu cầu.
+- **Chỉ dùng tài nguyên miễn phí.** Không dùng dịch vụ trả phí, tín dụng dùng thử của API tính phí hoặc mua model. Ưu tiên tìm model miễn phí có sẵn, chi tiết và đúng vật thật trước khi tự dựng. Khi cài phần mềm hoặc tải model miễn phí, hỏi trước nếu môi trường yêu cầu.
 - **Bước cài bị chặn thì dừng và báo.** Nếu bộ kiểm tra an toàn của bạn, proxy hay quản trị máy từ chối một lệnh cài hay tải, dừng lại và báo người dùng đúng lệnh bị chặn kèm thông báo lỗi. Không thử đường khác để lấy cùng thứ đó: không đổi nguồn tải, không đổi hay bỏ biến môi trường (ví dụ `PLAYWRIGHT_*`), không cài trình duyệt bằng apt hay cách khác, không chép file chạy vào repo.
 
 ## Các bước
@@ -75,14 +75,18 @@ Không có giọng đọc thì `timeline.py` tự ước lượng; ghi rõ trong
 
 ### 5. Dựng vật trong `scene.js` (`PROMPT.md` D.3 và D.6, phong cách phần 5)
 
-`scene.js` đã chép từ `kit/scene_template.js` và chạy được ngay với một thiết bị giả. Giữ phần `ROOM`, thay phần `OBJECT`: liệt kê bộ phận có kích thước thật, ghép từ `box`, `lathe`, `tube`, `part(...)`, tô màu theo vai trò ở bảng 5.4, đặt vỏ ngoài vào `shell`, thêm `ANCHORS` cho mọi nhãn trong `script.json`, dòng chảy bằng `flowPoints`, tên kênh bằng `nameplate` (5.8).
+**Luôn tìm bằng tiếng Anh.** Tự dịch chủ đề trước khi tra. Dùng tên phổ thông, tên kỹ thuật hoặc khoa học, biến thể chính tả và từ đồng nghĩa đúng nghĩa. Xem dòng `English search`, bổ sung tên còn thiếu bằng `--alias` cho cả các chủ đề chưa có trong từ điển. Giữ các đặc điểm phân biệt như loại cửa, đời máy, loài, trạng thái. Tìm riêng vật hoàn chỉnh và từng bộ phận. Kiểm tra kết quả chỉ khớp thẻ trước khi coi là đúng đối tượng.
+
+Đọc [quy trình tìm model miễn phí](docs/free3d.md). Từ gốc repo, chạy `python tools/free3d.py search "từ khóa tiếng Anh"` cho vật chính và từng cụm khó. Tìm thêm với `--sketchfab` khi cần, chỉ gửi từ khóa chung. Kiểm tra model đã lưu, Poly Haven và các gói Kenney. Chọn theo ảnh thật, đúng loại và trạng thái, tỉ lệ, cấu tạo, chất liệu, điểm nối và góc cận. Xem các ảnh `preview` trước khi `select`. Với tài sản đã chọn, ghi nguồn, tác giả, giấy phép và lý do vào FACTS.md. Khi không tìm được model đủ tốt, ghi rõ phần phải dựng thêm. Không tự thay vật chính bằng khối thô.
+
+Đọc [hướng dẫn dựng model](docs/modeling.md) trước khi viết cảnh cho bất kỳ chủ đề nào. Chọn góc tham chiếu, tỉ lệ và điểm nối, ghi rõ nguồn và phần ước lượng trong FACTS.md. Thay thiết bị giả của template và bỏ `placeholder:true` sau khi thay. Chọn bối cảnh phù hợp. Với đối tượng phức tạp, ưu tiên GLB có quyền sử dụng hoặc dựng theo tiết diện và bề mặt thực. Kiểm tra đường bao ở góc toàn và chi tiết nhận dạng ở góc cận. Đặt `finish` theo vật liệu, thêm `ANCHORS` cho nhãn, dòng chảy bằng `flowPoints`, tên kênh bằng `nameplate` (5.8).
 
 Rồi làm vật cho đẹp bằng `M` (`kit/web/parts.js`, `PROMPT.md` D.6); ví dụ đầy đủ là `examples/tu-lanh/scene.js`:
 - `rbox` bo cạnh thay `box` cho mọi khối nhìn thấy (trừ sàn, tường); `pipe` uốn cong thay ống gấp vuông.
 - Mỗi chỗ ráp thật là một mảnh riêng có viền: khe cửa, gioăng (`gasket`), bản lề, tay nắm (`barHandle`), chân, ốc. Đó là nguồn đường mực bên trong vật.
 - Mỗi bộ phận có nhãn có 1 đến 3 chi tiết riêng (`fins`, `vent`, `helix`, `knob`…); bộ phận không được nói tới để đơn giản.
 - Mỗi vật đứng trên sàn hay mặt bàn có `contactShadow` ngay dưới (bóng mờ nhẹ, 5.2).
-- Vách bị cắt dùng `layeredWall` (vỏ, cách nhiệt, lòng); khi cắt lớp làm mờ hẳn lớp lõi và phần trong cửa phía máy quay.
+- Dùng mặt cắt có bề dày hoặc tách cụm theo khớp. Giữ mép vỏ để người xem định hướng. Chỉ làm mờ lớp che khuất trong chuyển cảnh. Dùng `layeredWall` khi vách thật có nhiều lớp.
 - Không chữ hay logo của hãng; tem chỉ có vạch màu (`ratingPlate`).
 - Kiểm: `DETAIL=0 node ../../kit/render.mjs still 20 thô.png` đặt cạnh ảnh thường cùng giây, rồi chấm danh sách kiểm ở D.6. Ghi `ms/frame` của một clip 3 giây; trên 1 s mỗi khung thì giảm chi tiết.
 
@@ -123,4 +127,4 @@ Làm phần 0 đến 9 của `PROMPT.md` và `script.json`, có thể viết nh�
 | `examples/` | 2 ví dụ hoàn chỉnh ở mức kịch bản; `tu-lanh/` có thêm `scene.js` dựng chi tiết |
 | `docs/samples/` | Ảnh dựng thử bằng `kit/` |
 | `videos/` | Chỗ làm việc của từng video, không đưa lên Git |
-| `models/` | Model giọng đọc do `setup_voice.py` tải về, không đưa lên Git |
+| `models/` | Model giọng đọc và thư viện `free3d/` cục bộ, không đưa lên Git |

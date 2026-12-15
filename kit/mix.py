@@ -30,7 +30,12 @@ for b in range(int(D/bar)+1):
         m = ch[[0, 1, 2, 1, 0, 2, 1, 2][k]]+12; ps = s+int(k*beat/2*SR); L = int(0.5*SR)
         if ps+L > N: continue
         tt2 = np.arange(L)/SR; music[ps:ps+L] += 0.06*np.exp(-tt2*7)*(np.sin(2*np.pi*f(m)*tt2)+0.4*np.sin(4*np.pi*f(m)*tt2))
-venv = np.convolve(np.abs(voice), np.ones(int(0.25*SR))/(0.25*SR), 'same')
+# Centred box filter, including the left bias of np.convolve(..., 'same')
+# for even widths. Prefix sums avoid a 12,000-tap convolution per sample.
+width = int(.25*SR)
+prefix = np.cumsum(np.pad(np.abs(voice), (width//2 + 1, (width-1)//2)))
+venv = (prefix[width:] - prefix[:-width]) / width
+del prefix
 gain = (1-0.55*np.clip(venv/0.08, 0, 1))*np.minimum(1, t/0.3)*np.minimum(1, np.maximum(0, D-t)/2.5)  # duck, fade in 0.3 s, out 2.5 s
 
 # ---------------- SFX synth (each at or below -12 dB relative to the voice peak)

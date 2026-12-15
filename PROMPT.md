@@ -61,17 +61,17 @@ Các file trong `kit/`:
 Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả bộ), thay phần `OBJECT`. Các bước dưới đây cho ra một vật đúng phong cách nhưng còn thô; làm tiếp theo D.6 để vật có độ chi tiết như ví dụ tủ lạnh.
 
 1. **Liệt kê bộ phận** cần nhìn thấy theo kịch bản. Mỗi bộ phận ghi kích thước thật bằng mét, lấy từ FACTS.md hoặc ghi rõ "ước chừng". Gốc toạ độ ở giữa chân vật trên sàn, trục Y hướng lên, tường sau ở z ≈ −1,25.
-2. **Chọn khối** cho từng bộ phận. Mọi khối đều đi qua `part(hình, màu, {outline, alpha, mat, emis})` để có tô 2 tông và viền:
+2. **Chọn hình theo vật thật** theo [docs/modeling.md](docs/modeling.md). Với chi tiết phức tạp, dùng GLB có nguồn hoặc các bề mặt theo tiết diện. Các khối dưới đây là thành phần để ghép. Chọn vật liệu bằng `part(hình, màu, {outline, alpha, mat, emis, finish})`.
    - `box(x0, x1, y0, y1, z0, z1, màu, tuỳ chọn)` cho vỏ, khoang, bảng mạch (`BoxGeometry` dùng chung).
    - `part(new THREE.CylinderGeometry(1, 1, 1, 36), …)` rồi đặt `scale` cho mô tơ, bơm, ống thẳng, nút bấm.
-   - `part(new THREE.SphereGeometry(1, 16, 12), …)` cho quả, bóng, đầu tròn.
+   - Dùng cầu cho vật thực sự hình cầu. Với quả, lá, vải hay phần mềm, dựng tiết diện khác nhau bằng `M.loft`, mặt cong bằng `M.surface` hoặc dùng GLB.
    - `lathe([[bán kính, độ cao], …], màu, tuỳ chọn)` cho vật tròn xoay: nồi, cốc, bình, chậu, cánh quạt dạng chén (`LatheGeometry`).
    - `tube([[x, y, z], …], bán kính, màu, tuỳ chọn, gấp)` cho ống, dây. `gấp = true` cho ống gấp khúc vuông góc, `false` cho ống cong mềm (`TubeGeometry`).
    - `part(new THREE.CapsuleGeometry(…), …)` cho viên, thanh bo tròn; `part(new THREE.ExtrudeGeometry(shape, {depth}), …)` cho tấm có hình dạng riêng (bánh răng phẳng, lá, khung).
    - Xoay, đặt, co giãn bằng `position`, `rotation`, `scale` của mesh. Muốn vật xoay quanh trục của chính nó sau khi đã nằm ngang, đặt `rotation.order = 'ZYX'` như cái bơm trong mẫu.
 3. **Tô màu theo vai trò** ở bảng 5.4, không theo tên vật. Bộ phận nóng thêm `emis`, rồi đổi bằng `userData.setEmis([r, g, b])` theo giây. `mat` là hoa văn: 1 gạch men, 2 lưới, 3 ván sàn, 4 sọc.
 4. **Viền**: `OL.body` 2,6 cho thân lớn, ra 3,5 px. `OL.part` 2,2 cho bộ phận, ra 3,0 px. `OL.fine` 1,3 cho lưới, giọt, nút nhỏ, ra 1,8 px. Sàn và tường đặt `outline: 0`.
-5. **Vỏ ngoài** để trong biến `shell`. Mẫu tự chuyển vỏ từ đục (1,0) sang trong (0,13) khi tới câu có `"beat": "kham-pha"` (tên cũ `"bo-doi"` vẫn được nhận), và đóng lại ở câu cuối.
+5. **Vỏ ngoài** tách thành mặt che và phần giữ lại. Mẫu tách mặt trước ở nhịp `kham-pha` và lắp lại ở câu cuối. Chọn đúng hướng tháo hoặc mặt phẳng cắt của chủ đề.
 6. **Điểm neo**: thêm vào `ANCHORS` mỗi bộ phận có nhãn, đúng tên mà `script.json` dùng ở `"anchor"`. Nhãn tự chiếu điểm 3D lên màn hình theo máy quay.
 7. **Dòng chảy**: viết đường đi thành danh sách điểm 3D đi đúng theo ống đã vẽ, rồi trong `update(t)` gọi `water.userData.set(flowPoints(điểm, t), bán_kính)`. Bật tắt theo câu bằng `"state": {"flow": 1}`. Các trạng thái khác (`hot`, `spin`, hay tên mới) đọc bằng `keyed('tên', t)`, đổi mượt trong 0,6 s.
 8. **Góc máy**: đặt `"shot": "close"` (hoặc `wide`, `medium`, `low`) ở câu cần. Muốn góc riêng thì thêm vào `SHOTS` một bộ `{eye, target, fov}`, góc nhìn dọc 32° đến 42°.
@@ -79,6 +79,10 @@ Mở `videos/<slug>/scene.js`, giữ phần `ROOM` (căn phòng dùng chung cả
 10. Xuất ảnh mẫu và xem: tên kênh có đọc được không, vật có che bộ phận đang nói không, nhãn có nằm ngoài vùng phụ đề không, viền có đứt hay đen đặc không. Viền đứt ở góc vuông là bình thường với hộp; viền đen đặc phủ cả vật nghĩa là pháp tuyến bị ngược.
 
 ### D.6 Làm model chi tiết và đẹp
+
+Tra cứu bằng tiếng Anh với các tên đồng nghĩa, thuật ngữ chuyên ngành, tên khoa học và cách viết khác. Tự bổ sung từ khóa qua `--alias` nếu từ điển chưa bao quát chủ đề. Phân biệt mẫu toàn vật, từng bộ phận và kết quả chỉ khớp thẻ.
+
+Đọc [quy trình dựng model và kiểm tra góc cận](docs/modeling.md). Đối chiếu đường bao, tỉ lệ, mặt cắt, khớp, chất liệu với nguồn trước khi thêm nhãn. Cảnh mẫu có [máy giặt](examples/may-giat/scene.js) và [vật hữu cơ dùng GLB](examples/qua-le/scene.js).
 
 Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nhưng trông như mô hình khối. Phần này nói cái gì làm hình cel-shaded trông "dày" và cách làm bằng `kit/web/parts.js`. Ví dụ đầy đủ: `examples/tu-lanh/scene.js`, ảnh so sánh `docs/samples/tu-lanh-truoc-sau.jpg` và `docs/samples/mau-cu-va-moi.jpg`.
 
@@ -88,7 +92,7 @@ Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nh
 - **Dáng, ngôn ngữ hình khối và phóng đại.** Đồ stylized đẹp nhờ đường bao rõ, ít khối to và nhiều chi tiết nhỏ có chủ đích (tay nắm, chân, núm), phóng to một chút những chi tiết cần đọc. Không thêm chi tiết chỉ để đông.
 - **Lớp cắt kể chuyện.** Mặt cắt có vỏ, lớp cách nhiệt, lòng trong (3 màu) cho người xem biết vách dày và làm bằng gì, rẻ hơn nhiều so với cắt bằng mặt phẳng và bịt nắp bằng stencil.
 
-**Dựng bằng code hay tải model có sẵn:** dựng bằng code. AI cần một vật mới cho mỗi chủ đề; code cho ra đúng bộ phận cần cử động, đúng toạ độ điểm neo, cùng phong cách, không phải tải hay kiểm giấy phép từng file. Model CC0 (Kenney, Poly Haven) chỉ dùng được cho đồ trang trí trong phòng, sau khi đọc giấy phép của từng gói, không tải hàng loạt bằng máy, và kit chưa có bộ nạp glTF.
+**Tìm model miễn phí trước.** Dùng [tools/free3d.py](docs/free3d.md) để tìm mẫu sát thực tế. Ưu tiên hình học chính xác, vật liệu rõ khi phóng to, cấu tạo và khớp phù hợp. Xem ảnh thật và bản render nhiều góc, so ít nhất hai ứng viên nếu có. Ghi lý do chọn, nguồn và giấy phép trong `FACTS.md`. Không dùng dịch vụ tính phí, không tải hàng loạt. Khi cần, tự dựng thêm các cụm bị thiếu và mặt cắt dựa trên nguồn. Hàm `model()` đọc GLB cục bộ. Dùng `mode:'pbr'` để giữ vật liệu gốc và khớp xương có sẵn. Xem [docs/modeling.md](docs/modeling.md).
 
 **Các hàm trong `M` (`kit/web/parts.js`), mọi hàm đều tô 2 tông và có viền như `part`:**
 
@@ -102,17 +106,17 @@ Vật dựng bằng hộp vuông và ống gấp góc vuông đọc được, nh
 | `screw`, `gasket`, `barHandle`, `knob`, `foot`, `hinge` | Ốc, gioăng cửa, tay nắm, núm xoay, chân, bản lề. |
 | `sticker(w,tỉ_lệ,vẽ)`, `ratingPlate(w)` | Tem in phẳng vẽ bằng canvas; tem thông số chỉ có vạch màu, không chữ, không hãng. |
 | `contactShadow(rộng,sâu,{r,soft,strength})` | Bóng mờ dưới chân vật (5.2), đặt ở độ cao mặt đỡ + 1 mm. Một tấm phẳng, gần như không tốn thời gian dựng. |
-| `layeredWall(x0,x1,y0,y1,z0,z1,trục,hướng_ngoài,{skin,core,liner})`, `fade(nhóm,a)` | Vách 3 lớp: vỏ, bọt cách nhiệt, lòng nhựa. Khi cắt lớp, làm mờ vỏ và cả 3 lớp của vách phía máy quay. |
+| `layeredWall(x0,x1,y0,y1,z0,z1,trục,hướng_ngoài,{skin,core,liner})`, `fade(nhóm,a)` | Vách 3 lớp gồm vỏ, bọt cách nhiệt và lòng nhựa. Tách phần che khuất, giữ mặt cắt đặc. |
 
 **Công thức cho một vật:**
 1. Đường bao trước: 3 đến 6 khối lớn bằng `rbox`, bo 6 đến 18 mm cho thân, 2 đến 6 mm cho chi tiết.
 2. Mỗi chỗ ráp thật là một mảnh riêng: cửa tách khỏi thân 3 đến 5 mm, gioăng, bản lề, tay nắm, chân. Đây là nguồn đường mực bên trong.
 3. Thêm 1 đến 3 chi tiết "chữ ký" cho mỗi bộ phận được nói tới: lá tản nhiệt cho dàn lạnh, đế và mối hàn cho máy nén, ống quấn cho ống mao. Bộ phận không được nói tới thì để đơn giản.
 4. Ống luôn uốn cong ở góc (`pipe`), không gấp vuông; ống nhỏ hơn ống chính.
-5. Vách bị cắt dùng `layeredWall`; khi cắt lớp, cửa và vỏ mờ còn 0,13, phần bên trong cửa và lớp lõi của vách phía trước mờ hẳn (0) để không che.
+5. Giữ bề dày của vách. Dùng `layeredWall` cho vách nhiều lớp, `shellArc` cho vỏ tròn. Tách hoặc ẩn mặt che thay vì chồng các lớp mờ.
 6. Lòng vật có đồ thật ở đúng tỉ lệ (với tủ lạnh: hộp sữa, lọ, bát, trứng, rau), nhưng không che bộ phận đang nói.
 7. Mỗi vật đứng trên sàn hay mặt bàn có `contactShadow` ngay dưới, cỡ bằng chân đế.
-8. Căn phòng có 2 đến 4 đồ bên cạnh (tủ bếp có khe cửa và tay nắm, ổ điện có dây, chậu cây) để có thước đo kích thước.
+8. Nếu quay trong phòng, dùng vài vật xung quanh để gợi tỉ lệ. Nếu quay studio, giữ nền sạch, bóng tiếp xúc và mốc tỉ lệ phù hợp.
 9. Chạy `DETAIL=0 node ../../kit/render.mjs still …` và bản thường ở cùng giây, đặt cạnh nhau: bản thường phải đọc rõ hơn, không rối hơn.
 
 **Danh sách kiểm chất lượng model (chấm trên 3 ảnh mẫu):**
@@ -160,7 +164,7 @@ python3 tools/setup_voice.py                  # ở gốc repo: tải model vào
 - `tools/setup_voice.py` tải thư mục `onnx_update` của `pnnbao-ump/VieNeu-TTS-v3-Turbo` vào `models/vieneu/` và codec `OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX` vào `models/moss_codec/`, dưới dạng file thật (không symlink của bộ đệm Hugging Face, vì onnxruntime báo lỗi "External data path escapes model directory").
 - `kit/tts_vieneu.py` tự dùng hai thư mục đó; muốn để model chỗ khác thì đặt biến `VIENEU_ONNX` và `MOSS_CODEC`. Gói vieneu 3.8.7 không chuyển `codec_dir` vào bộ chạy ONNX; `tts_vieneu.py` tự vá chỗ đó lúc chạy, không cần sửa gói.
 - Dự phòng: xem 7.1.
-- Mạng cần mở: huggingface.co, *.huggingface.co, hf.co, *.hf.co, pypi.org, files.pythonhosted.org.
+- Xem [URL cần mở theo tác vụ](docs/sandbox.md) và [danh sách tên miền](docs/sandbox-domains.txt) cho pip, Hugging Face, Xet và CDN.
 
 ### D.5 Khi đưa cho AI khác
 
@@ -195,7 +199,7 @@ GÓC ĐÃ LÀM RỒI:    {{chủ đề/góc kể mà kênh hoặc bộ này đã
 >
 > Mục tiêu theo thứ tự ưu tiên: (1) **đúng sự thật**, (2) **người xem ở lại tới câu cuối**, (3) xem xong hiểu được một nguyên lý và nhớ được một con số.
 >
-> Hình là **3D thật** kiểu **cel-shaded**: tô phẳng 2 tông sáng/tối, **viền mực đen quanh mọi vật**, màu pastel, vật **vỏ trong suốt / cắt lớp** để thấy bên trong, đặt trong một căn phòng thật trong nhà. Không làm 2D giả 3D, không chiếu xiên, không cắt giấy.
+> Hình là **3D thật** kiểu **cel-shaded** có phản sáng theo vật liệu, viền theo cấp độ chi tiết và mặt cắt có bề dày. Chọn bối cảnh tự nhiên hoặc nền studio phù hợp với chủ đề.
 >
 > Lời đọc tiếng Việt giọng nam miền Bắc (VieNeu-TTS v3 Turbo, preset "Hải Đăng"), xưng "mình" và "bạn", câu ngắn kiểu trò chuyện, có năng lượng, không giọng đọc bản tin.
 >
@@ -378,10 +382,9 @@ Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm m�
 
 ### 5.2 Tô màu (shader)
 - Ánh sáng một hướng, vector hướng tới nguồn sáng (-0,55; 0,85; 0,65).
-- 2 tông: `lit = smoothstep(0,02; 0,10; dot(N, L))`. Mặt tối = màu gốc × (0,80; 0,81; 0,88). Không bóng đổ tính theo đèn, không phản chiếu, không ánh kim.
+- Mặc định dùng `studio` với khóa sáng hai tông, ánh sáng môi trường, phản sáng theo vật liệu và bóng tiếp xúc theo chiều sâu. Dùng `classic` khi cần tái hiện cách tô màu cũ.
 - Bóng tiếp xúc (thêm 13/12/2026): một mảng mờ màu #3B405A, độ đậm 0,28 đến 0,36, nhoè ra 3 đến 8 cm quanh chỗ vật chạm sàn hay mặt bàn, in phẳng ngay dưới vật (`M.contactShadow`). Chỉ cho vật đứng trên mặt phẳng: vật chính, tủ, chậu cây, đồ trên bàn. Không đổ dài theo hướng đèn.
-- Mặt hướng lên sáng thêm: màu × (0,96 + 0,06 × max(N.y, 0)).
-- Hoạ tiết chỉ bằng shader: gạch ô 15 cm, ronde tối hơn 14 %; sàn ván, đường kẻ tối hơn 10 %. Không dùng ảnh texture.
+- Hoạ tiết có thể dựng bằng shader hoặc từ ảnh màu nhúng trong GLB có quyền sử dụng. Kiểm tra đường nối UV khi quay cận.
 - MSAA 4 mẫu.
 
 ### 5.3 Viền mực
@@ -408,7 +411,7 @@ Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm m�
 
 | Vai trò | Màu |
 |---|---|
-| Vỏ ngoài (trong suốt khi cắt lớp) | #DFE6EE, độ đục 1,0 khi đóng, 0,13 khi cắt lớp |
+| Vỏ ngoài | #DFE6EE, giữ đục các mảng còn lại ở mặt cắt |
 | Lòng, khoang inox | #D6E0E9, đáy #BFCBD6, tối #C9D3DC |
 | Bảng điều khiển | #4B5263, nút #9EC3E6, nút nguồn #E2504A, màn số nền #22262F chữ #7FE3C8 |
 | Bộ phận chuyển động, bơm, quạt, cánh | #7FB2DC hoặc #8CC0EC; mô tơ #A7B3BF |
@@ -440,11 +443,11 @@ Thêm phần cơ chế thứ 3 (12 đến 15 s) giữa nhịp 6 và 7, thêm m�
 Cần màu mới: chọn pastel có độ sáng gần các màu cùng nhóm, ghi vào bảng này kèm vai trò, và dùng lại ở các video sau.
 
 ### 5.5 Bối cảnh và vật thể
-- Một căn phòng thật, đơn giản, theo `{{BỐI CẢNH}}`: sàn ván hoặc gạch, tường gạch ô, vài đồ nội thất màu ở bảng trên, một chậu cây. Không người thật; nếu cần người, chỉ dùng bàn tay đơn giản cùng phong cách.
+- Chọn theo `{{BỐI CẢNH}}`. Có thể dùng phòng, nền tự nhiên hoặc studio. Giữ đủ mốc tỉ lệ mà không che nội dung.
 - Vật chính chung chung, **không nhãn hiệu**, kích thước thật (ghi kích thước vào FACTS.md nếu lấy từ nguồn).
-- Cắt lớp: vỏ chuyển dần sang trong suốt ở câu khám phá bên trong (`"beat": "kham-pha"`, khoảng 1,3 s). Bên trong để đặc.
+- Tại nhịp `kham-pha`, mở một vùng hoặc tách cụm theo hướng lắp. Giữ chi tiết bên trong rõ nét.
 - Bố cục thoáng: không để vật trước che bộ phận đang nói. Bị che thì đổi góc máy.
-- Dựng từ khối đơn giản nhưng **bo cạnh**: hộp bo tròn, trụ, cầu, vật tiện tròn, ống uốn cong ở góc. Mỗi chỗ ráp thật (cửa, gioăng, bản lề, tay nắm, ốc) là một mảnh riêng có viền riêng. Vách bị cắt cho thấy 3 lớp. Cách làm và danh sách kiểm ở D.6.
+- Dựng theo hình dạng và vật liệu thật. Bo mép đúng tỉ lệ, thêm khớp và số lớp theo cấu tạo thực tế. Xem D.6.
 
 ### 5.6 Chuyển động
 - Chất lỏng, khí: chuỗi giọt/cầu nhỏ (bán kính 7 đến 9 mm tỉ lệ thật) chạy theo đường ống, cách nhau 3 cm, 0,4 đến 0,55 m/s, có "đầu dòng" tiến dần.
@@ -489,6 +492,10 @@ Ngoài tên in trên vật (5.8), có thêm **một dòng watermark chữ trắn
 ---
 
 ## 6. Chữ trên hình (vẽ bằng Canvas trong cùng trang Three.js, đè lên hình 3D)
+
+Với model đã nhập qua [Free 3D](docs/free3d.md), kiểm tra nhãn và tên kênh ở đúng góc quay sau khi bật vật liệu PBR. Tránh để phản sáng che mất nội dung. Trường `clip` chọn chuyển động có sẵn, `userData.seek(t)` đồng bộ tư thế với thời gian cảnh.
+
+Khi đặt nhãn lên model GLB hoặc cụm dùng `M.explode`, dùng `anchors = { hub: M.anchor(node, [0, .02, 0]) }` để ghim nhãn tại điểm trong hệ trục của bộ phận. Bộ vẽ tự tính vị trí thế giới sau chuyển động, kể cả khi cụm cha quay. Với điểm cố định, vẫn dùng mảng tọa độ thế giới. Kiểm tra nhãn không bị che khi cụm đang di chuyển. Cách dùng `M.span`, `M.shellArc`, `M.loft`, `M.surface` và `model()` ở [docs/modeling.md](docs/modeling.md).
 
 Font **Be Vietnam Pro** (OFL): ExtraBold cho mọi chữ, SemiBold cho ghi chú nhỏ. Chữ nhãn IN HOA, đủ dấu.
 

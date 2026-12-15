@@ -1,0 +1,42 @@
+{
+  "kenney-nature-kit": {
+    "title": "Kenney Nature Kit",
+    "source_url": "https://kenney.nl/assets/nature-kit",
+    "download_url": "https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "tags": [
+      "nature",
+      "tree",
+      "rock",
+      "foliage"
+    ]
+  },
+  "kenney-fantasy-town-kit": {
+    "title": "Kenney Fantasy Town Kit 2.0",
+    "source_url": "https://kenney.nl/assets/fantasy-town-kit",
+    "download_url": "https://kenney.nl/media/pages/assets/fantasy-town-kit/efe948d309-1754222374/kenney_fantasy-town-kit_2.0.zip",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "tags": [
+      "medieval",
+      "village",
+      "building",
+      "wall",
+      "prop"
+    ]
+  },
+  "kenney-survival-kit": {
+    "title": "Kenney Survival Kit 2.0",
+    "source_url": "https://kenney.nl/assets/survival-kit",
+    "download_url": "https://kenney.nl/media/pages/assets/survival-kit/4065a8185b-1712149243/kenney_survival-kit.zip",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "tags": [
+      "survival",
+      "camp",
+      "nature",
+      "prop"
+    ]
+  }
+}

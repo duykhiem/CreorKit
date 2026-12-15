@@ -13,6 +13,7 @@
 // setDetail(0) turns every helper back into the plain box / straight-tube version, for a before/after comparison
 // or a quick draft. setDetail(1) is the default.
 import * as THREE from 'three';
+export {surface,loft,shellArc,span,explode,anchor} from './forms.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, box, tube, lathe, OL, printed, canvas2d, OUTLINE_INK } from './toon.js';

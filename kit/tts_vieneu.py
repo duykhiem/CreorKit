@@ -20,7 +20,7 @@ def _with_codec(self, *a, **k):
     k['codec_dir'] = k.get('codec_dir') or CODEC
     return _init(self, *a, **k)
 _ol.OnnxV3LiteEngine.__init__ = _with_codec
-tts = Vieneu("v3turbo", onnx_dir=ONNX, codec_dir=CODEC)
+tts = Vieneu("v3turbo", onnx_dir=ONNX, codec_dir=CODEC, threads=int(os.getenv("VIENEU_THREADS", "0")))
 S = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; dur = {}; os.makedirs(out, exist_ok=True)
 only = set(sys.argv[3:])
 for L in S['lines']:

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import * as K from './toon.js';
 import * as M from './parts.js';
 import * as UI from './overlay.js';
+import { studioPass } from './studio.js';
+import { modelLoader, lightModels } from './assets.js';
 import { cameraAt, shotList } from './camera.js';
 
 try {
@@ -14,16 +16,28 @@ try {
   const S = await import('/scene.js');
   const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });   // MSAA
+  const query=new URLSearchParams(location.search);
+  const look=query.get('look')||TL.look||'studio';
+  K.setLook(look);
+  const studio=look==='studio' && query.get('ao')!=='0' ? studioPass(W,H) : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: !studio, stencil:true, preserveDrawingBuffer: true });
+  renderer.debug.onShaderError=(gl,program,vs,fs)=>{
+    throw Error([gl.getProgramInfoLog(program),gl.getShaderInfoLog(vs),gl.getShaderInfoLog(fs)].join('\n'));
+  };
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
   await document.fonts.load('800 40px "Be Vietnam Pro"', 'Ắ ư');
   await document.fonts.load('600 30px "Be Vietnam Pro"', 'Ắ ư');
-  const world = S.build({ THREE, K, M, TL });                     // after the fonts: the nameplate draws text
+  const model=modelLoader(async file=>(await fetch('/'+file)).arrayBuffer(),async (bytes,type)=>{
+    const image=await createImageBitmap(new Blob([bytes],{type}),{colorSpaceConversion:'none'});
+    return new THREE.Texture(image);
+  });
+  const world = await S.build({ THREE, K, M, TL, model });
   scene.background = new THREE.Color(world.background || '#f7f3ec');
   scene.add(world.root);
+  lightModels(world,scene,renderer);
   const SHOT = shotList(TL.lines);
 
   const out = document.getElementById('out'); out.width = W; out.height = H;
@@ -35,7 +49,7 @@ try {
     const st = world.update(t) || {};
     const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
     cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
-    renderer.render(scene, cam);
+    if(studio) studio.render(renderer,scene,cam); else renderer.render(scene,cam);
     ctx.drawImage(renderer.domElement, 0, 0);
     const lastT0 = TL.lines[TL.lines.length - 1].t0;
     UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));

@@ -1,6 +1,12 @@
 # CreorKit
 
-Bộ prompt và mã để AI (Claude Code, Codex hay AI khác) làm **video giải thích 3D cắt lớp (cutaway)** kiểu cel-shaded, dọc 9:16, lời đọc tiếng Việt, cho Reels, TikTok và Shorts. Mọi hình dựng bằng **Three.js** trong Chromium headless, từng khung một, rồi ghép bằng ffmpeg.
+**Chạy trong sandbox** · [Các URL theo từng tính năng](docs/sandbox.md) · [Danh sách tên miền để sao chép](docs/sandbox-domains.txt)
+
+**Ưu tiên model 3D miễn phí.** Đọc [tìm, xem và chọn model](docs/free3d.md). Công cụ `python tools/free3d.py search "alarm clock"` tìm bằng tiếng Anh, mở rộng các tên đồng nghĩa và tải chỉ mục Poly Haven ở lần đầu. Có thể tìm thêm trên Sketchfab, nhập ZIP Kenney và dùng vật liệu PBR. Dự án không dùng dịch vụ trả phí.
+
+[Dựng model theo vật thật](docs/modeling.md) hướng dẫn nhập GLB cục bộ, dựng theo tiết diện, làm bề mặt mềm, chọn vật liệu và kiểm tra mặt cắt. Hai cảnh thử hình gồm [máy giặt](examples/may-giat/scene.js) và [quả lê](examples/qua-le/scene.js). Các cảnh cũ dùng chế độ ánh sáng `studio` mặc định. Đặt `CREOR_LOOK=classic` để dùng cách tô màu cũ.
+
+Bộ prompt và mã để AI (Claude Code, Codex hay AI khác) làm **video giải thích 3D cắt lớp (cutaway)** kiểu cel-shaded, dọc 9:16, lời đọc tiếng Việt, cho Reels, TikTok và Shorts. Three.js dựng từng khung trong Node hoặc Chromium, rồi ghép bằng ffmpeg.
 
 *A prompt and a Three.js toolkit that lets an AI agent turn a topic into a vertical, cel-shaded 3D cutaway explainer video with Vietnamese narration. Agents: start with [`AGENTS.md`](AGENTS.md).*
 
@@ -59,7 +65,7 @@ Cả video có tiếng: `sh ../../kit/build.sh ten-video.mp4` (cần `pip instal
 ## Đã kiểm và chưa kiểm
 
 - Đã dựng thử trên CPU (Linux cloud 4 nhân, Node 22, headless-gl SwiftShader, không trình duyệt), từ một bản clone sạch làm đúng các bước trên: ảnh tĩnh trùng 99 % điểm ảnh với ảnh mẫu, clip 3 giây trong 9 giây, cả video 95 s (có nhạc, chưa có giọng) bằng `build.sh` trong 6 đến 7 phút.
-- Chưa kiểm: `--gpu` trên Windows và macOS, cách dựng bằng trình duyệt sau lần đổi này, dựng trọn một video có giọng đọc thật.
+- Đã dựng ba video có giọng Việt trên Windows bằng Node và GPU, ghép H.264/AAC với FFmpeg. Trong Git Bash, kiểm tra bản Python được chọn có đủ gói trộn tiếng. Chưa kiểm trên macOS hoặc với bộ dựng trình duyệt sau lần đổi này.
 
 ## Ghi chú
 

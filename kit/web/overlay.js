@@ -59,7 +59,7 @@ export function captions(c, t, lines) {
   // Karaoke: 1-3 syllables at a time, break at punctuation; spoken = white, upcoming = grey.
   let cur = null;
   for (const l of lines) if (l.t0 - 0.05 <= t && t <= l.t1 + 0.25) cur = l;
-  if (!cur || !cur.syl) return;
+  if (!cur?.syl?.length) return;
   const syl = cur.syl, chunks = []; let ch = [];
   syl.forEach((s, i) => { ch.push(i); if (ch.length === 3 || ',.?!:;'.includes(s.w.slice(-1))) { chunks.push(ch); ch = []; } });
   if (ch.length) chunks.push(ch);
@@ -180,7 +180,11 @@ export function drawOnscreen(c, t, TL, project, anchors, cut = 0) {
   const lines = TL.lines, LID = Object.fromEntries(lines.map(l => [l.id, l])), dur = TL.duration;
   c.textBaseline = 'alphabetic';
   const endOf = (l, it) => { const u = LID[it.until] || l; return u.t1 + (u.hold || 0) + 0.3; };
-  const at = (it, dflt) => ('x' in it ? [it.x, it.y] : it.anchor && anchors[it.anchor] ? project(anchors[it.anchor]) : dflt);
+  const at = (it, dflt) => {
+    if ('x' in it) return [it.x, it.y];
+    const p = it.anchor && Object.hasOwn(anchors, it.anchor) && anchors[it.anchor];
+    return p ? project(typeof p === 'function' ? p() : p) : dflt;
+  };
   let reveal = null;
   for (const l of lines) for (const it of l.onscreen || []) if (it.type === 'quiz_reveal') reveal = { t: l.t0 + (it.at || 0), line: l };
   watermark(c, (TL.channel || '').trim());                    // under every other overlay
