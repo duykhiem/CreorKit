@@ -11,6 +11,13 @@ import subprocess
 import sys
 import wave
 
+if __package__:
+    from .music_analysis import apply_analysis, validate_sections
+    from .music_lyrics import enrich
+else:
+    from music_analysis import apply_analysis, validate_sections
+    from music_lyrics import enrich
+
 
 def number(value, field):
     if type(value) not in (int, float) or not math.isfinite(value):
@@ -31,9 +38,16 @@ def audio_duration(filename):
         except (wave.Error, EOFError):
             pass  # ffprobe can also handle WAV formats unsupported by wave.
     # Measure decoded samples rather than MP3 container duration (encoder padding).
+    binary = os.environ.get("FFMPEG")
+    if not binary:
+        try:
+            import imageio_ffmpeg
+            binary = imageio_ffmpeg.get_ffmpeg_exe()
+        except ImportError:
+            binary = "ffmpeg"
     try:
         result = subprocess.run(
-            [os.environ.get("FFMPEG", "ffmpeg"), "-nostdin", "-v", "error",
+            [binary, "-nostdin", "-v", "error",
              "-i", str(path), "-map", "0:a:0", "-progress", "pipe:1", "-f", "null", "-"],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
@@ -91,10 +105,13 @@ def build_timeline(song):
     if number(duration, "duration") <= 0:
         raise ValueError("duration must be positive")
     tl["duration"] = duration
+    apply_analysis(tl)
+    validate_sections(tl)
     if "beats" not in song:
         tl.setdefault("bpm", 110)
         tl.setdefault("offset", 0)
     tl["beats"] = beat_times(tl, duration)
+    enrich(tl)
 
     shots = tl.get("shots")
     if not isinstance(shots, list) or not shots:
@@ -129,6 +146,8 @@ def build_timeline(song):
 def markers(tl):
     """Audacity standard format: start, end, label, separated by tabs, no header."""
     rows = [(t, t, f"beat {i}") for i, t in enumerate(tl["beats"], 1)]
+    rows.extend((s["start"], s["end"], f"section {i} energy={s['energy']:.2f}")
+                for i, s in enumerate(tl.get("sections", []), 1))
     for i, shot in enumerate(tl["shots"], 1):
         label = shot.get("name", shot.get("id", i))
         rows.append((shot["start"], shot["start"], f"shot {label}"))
@@ -140,6 +159,10 @@ def markers(tl):
 def main():
     song = json.loads(Path("song.json").read_text(encoding="utf-8-sig"))
     tl = build_timeline(song)
+    for warning in tl.get("musicWarnings", []):
+        print("Warning:", warning, file=sys.stderr)
+    if "analysis" in tl:
+        print(f"Detected {tl['analysis']['bpm']} BPM, active beat grid: {tl['beatSource']}")
     data = json.dumps(tl, ensure_ascii=False, indent=2, allow_nan=False)
     Path("timeline.json").write_text(data + "\n", encoding="utf-8")
     Path("markers.tsv").write_text(markers(tl), encoding="utf-8")

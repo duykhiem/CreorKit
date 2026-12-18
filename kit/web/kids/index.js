@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import {group,painter,random,brushes} from './paint.js';
 import {scenery,palettes} from './sets.js';
-import {character,actions,moods,mouths} from './cast.js';
+import {character,actions,moods,mouths,views,validateCharacter} from './cast.js';
+import {animate,validateAnimation} from './animation.js';
+export {motions,reachHand,targetAt,animate,validateAnimation} from './animation.js';
+export {views,validateCharacter};
 
 export {group,painter,brushes,palettes,character,actions,moods,mouths};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -24,6 +27,7 @@ function numeric(x,label) {
 }
 const joints=['lookX','lookY','tilt','leftArm','rightArm','leftElbow','rightElbow'];
 function poseFields(a,id){
+  if(a.view!==undefined) check(a.view,views,'view');
   if(a.action!==undefined) check(a.action,actions,'action');
   if(a.mood!==undefined) check(a.mood,moods,'mood');
   if(a.mouth!==undefined) check(a.mouth,mouths,'mouth');
@@ -36,7 +40,7 @@ export function poseAt(actor,seconds){
   const a={...actor};
   for(const key of actor.keys){
     if(key.at>seconds) break;
-    for(const k of ['mood','action','mouth']) if(k in key) a[k]=key[k];
+    for(const k of ['mood','action','mouth','view']) if(k in key) a[k]=key[k];
   }
   for(const k of joints){
     let at=0;
@@ -60,6 +64,7 @@ export function validate(tl) {
   if(tl.poseFps!=null && !(Number.isFinite(tl.poseFps)&&tl.poseFps>0)) throw Error('Invalid poseFps');
   for(const [id,a] of Object.entries(tl.cast)){
     check(a.kind,['fox','rabbit','child'],id);
+    validateCharacter(a,id);
     numeric(a.delay??0,id+'.delay');
   }
   for(const [i,s] of tl.shots.entries()){
@@ -88,6 +93,7 @@ export function validate(tl) {
       if(!s.callout.text) throw Error('Missing callout text');
     }
   }
+  validateAnimation(tl);
   const lastMouth=new Map();
   for(const cue of tl.mouthCues??[]){
     check(cue.actor,Object.keys(tl.cast),'mouthCues.actor');
@@ -139,9 +145,12 @@ export function stage({TL,canvas},customize) {
       const cue=TL.mouthCues?.find(q=>q.actor===id&&t>=q.start&&t<q.end);
       const pose=poseAt(a,poseT-shot.start);
       const progress=a.action==='walk'?(beat-firstBeat)/length:u;
-      rig.pose(pose,poseT,beat+(a.phase??0),progress,cue?.shape,((a.toX??a.x)-a.x)/length);
+      const pause=pose.action==='sing' && TL.music?.singer===id && TL.lyricsSource;
+      rig.pose(pose,poseT,beat+(a.phase??0),progress,cue?.shape??(pause?'rest':undefined),((a.toX??a.x)-a.x)/length);
+      animate(rig,pose,{t:poseT,local:poseT-shot.start,beat:beat+(a.phase??0),u,shot,actor:a,TL});
     }
-    extra?.({t,shot,u,beat,cam});
+    const section=TL.sections?.find(s=>s.start<=t&&t<s.end);
+    extra?.({t,shot,u,beat,cam,section});
     return {shot,beat};
   }
   function overlay(c,t,{shot,beat}){
@@ -165,7 +174,20 @@ export function stage({TL,canvas},customize) {
       label(text,x,Math.max(95,450-450*v.y-240*cam.zoom),56+5*Math.cos(beat*2*Math.PI),'#ba493c',370,'#fff7df');
     }
     const lyric=TL.lyrics.find(l=>l.start<=t&&t<l.end);
-    if(lyric) label(lyric.text,800,811,51,'#fffbea',1380,'#49364c');
+    if(lyric && TL.music?.karaoke && lyric.words?.length){
+      c.save();
+      c.font='800 51px "Be Vietnam Pro"';
+      const widths=lyric.words.map(w=>c.measureText(w.text).width);
+      const width=widths.reduce((a,b)=>a+b,0)+14*(widths.length-1);
+      c.translate(800,811);c.scale(Math.min(1,1380/width),1);
+      let left=-width/2;
+      lyric.words.forEach((word,i)=>{
+        const active=t>=word.start && t<word.end;
+        label(word.text,left+widths[i]/2,0,51,active?'#ffd959':'#fffbea',widths[i]+1,'#49364c');
+        left+=widths[i]+14;
+      });
+      c.restore();
+    } else if(lyric) label(lyric.text,800,811,51,'#fffbea',1380,'#49364c');
     c.globalAlpha=.55;
     label(TL.channel,800,865,26,'#ffffff',700,'#34294444');
     c.restore();

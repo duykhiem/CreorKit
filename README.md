@@ -2,7 +2,9 @@
 
 **[Làm MV hoạt hình thiếu nhi bằng Claude Code hoặc Codex](docs/kids-mv.md)** · [Mẫu song.json](examples/kids-mv/song.json) · [Nghiên cứu hình ảnh](docs/kids-style.md) · [So sánh công cụ mã nguồn mở](docs/kids-opensource.md)
 
-Chế độ `kids_mv` dựng hoạt hình nhiều lớp theo phách và mốc lời do người dùng cung cấp. Xuất MP4 ngang 1920×1080 không âm thanh để tự ghép nhạc. Chế độ mặc định vẫn tạo video giải thích dọc.
+Chế độ `kids_mv` có [nhân vật đa góc nhìn](docs/kids-character.md), [cử chỉ và chạm đạo cụ](docs/kids-animation.md), [dò phách và phân đoạn](docs/kids-music.md), [căn lời và khẩu hình](docs/kids-lyrics.md). Xuất MP4 ngang 1920×1080 không âm thanh để tự ghép nhạc. Chế độ mặc định vẫn tạo video giải thích dọc.
+
+**[Dùng nhạc Suno kèm lời gốc](docs/kids-music.md#nhập-nhạc-suno-và-lời-gốc)** với `--audio` và `--lyrics`. Kit nhận WAV/MP3 và TXT/LRC, dùng trực tiếp lời đã cung cấp để căn mốc và dựng khẩu hình.
 
 **Chạy trong sandbox** · [Các URL theo từng tính năng](docs/sandbox.md) · [Danh sách wildcard để sao chép](docs/sandbox-domains.txt) · [Tên miền cụ thể](docs/sandbox-domains-exact.txt)
 

@@ -495,7 +495,7 @@ Ngoài tên in trên vật (5.8), có thêm **một dòng watermark chữ trắn
 
 ## 6. Chữ trên hình (vẽ bằng Canvas trong cùng trang Three.js, đè lên hình 3D)
 
-Chế độ MV có lớp chữ riêng trong [kit/web/kids/index.js](kit/web/kids/index.js) cho dòng lời và chữ nhấn. Tên kênh chỉ xuất hiện ở watermark mờ dưới khung 16:9, không in lên áo hay đạo cụ. [cast.js](kit/web/kids/cast.js) tạo nhân vật, [sets.js](kit/web/kids/sets.js) cung cấp bối cảnh và [paint.js](kit/web/kids/paint.js) tạo vật liệu minh họa. Cấu hình theo [docs/kids-mv.md](docs/kids-mv.md).
+Chế độ MV có lớp chữ riêng trong [kit/web/kids/index.js](kit/web/kids/index.js) cho dòng lời, karaoke và chữ nhấn. Tên kênh chỉ xuất hiện ở watermark mờ dưới khung 16:9, không in lên áo hay đạo cụ. [cast.js](kit/web/kids/cast.js) tạo nhân vật, [sets.js](kit/web/kids/sets.js) cung cấp bối cảnh và [paint.js](kit/web/kids/paint.js) tạo vật liệu minh họa. Cấu hình theo [docs/kids-mv.md](docs/kids-mv.md).
 
 Với model đã nhập qua [Free 3D](docs/free3d.md), kiểm tra nhãn và tên kênh ở đúng góc quay sau khi bật vật liệu PBR. Tránh để phản sáng che mất nội dung. Trường `clip` chọn chuyển động có sẵn, `userData.seek(t)` đồng bộ tư thế với thời gian cảnh.
 

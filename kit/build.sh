@@ -12,9 +12,19 @@ JOBS=${JOBS:-2}
 FLAG=""; [ "${GPU:-0}" = "1" ] && FLAG="--gpu"
 [ "${BROWSER:-0}" = "1" ] && FLAG="$FLAG --browser"
 PY=${PYTHON:-$(command -v python3 || command -v python || command -v py)}
+if [ -f song.json ]; then
+  if [ -z "${PYTHON:-}" ]; then
+    for python_path in "$KIT/.venv-music/Scripts/python.exe" "$KIT/.venv-music/bin/python"; do
+      if [ -x "$python_path" ]; then PY=$python_path; break; fi
+    done
+  fi
+  if [ -z "${FFMPEG:-}" ] && ! command -v ffmpeg >/dev/null; then
+    FFMPEG=$("$PY" -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe().replace(chr(92),"/"))' | tr -d '\r')
+  fi
+fi
 export FFMPEG=${FFMPEG:-ffmpeg}
 [ -n "$PY" ] || { echo "Python 3 not found"; exit 1; }
-[ -d "$KIT/node_modules/three" ] || { echo "Cannot find Three.js"; exit 1; }
+[ -d "$KIT/node_modules/three" ] || { echo "run: cd $KIT && npm install"; exit 1; }
 [ -f scene.js ] || { echo "scene.js missing in $(pwd): copy $KIT/scene_template.js to scene.js"; exit 1; }
 if [ -f song.json ]; then
   [ ! -f script.json ] || { echo "Ambiguous project: found both script.json and song.json"; exit 1; }

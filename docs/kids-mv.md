@@ -1,5 +1,6 @@
 # Làm MV hoạt hình thiếu nhi trong CreorKit
 
+[Thiết kế nhân vật và góc mặt](kids-character.md) · [Cử chỉ, chuyển tiếp và chạm đạo cụ](kids-animation.md) · [Phân tích bài hát](kids-music.md) · [Căn lời và khẩu hình](kids-lyrics.md)
 
 Chế độ `kids_mv` dùng Three.js và bộ dựng sẵn có. Nhân vật được vẽ theo từng bộ phận, đặt trên các lớp có thứ tự, chuyển động bằng khớp. Bộ mẫu gồm một bé, một cáo, một thỏ, hai bối cảnh và một đoạn phân cảnh minh họa 16 giây. Dùng đoạn mẫu để học cú pháp rồi viết lại theo bài hát thực tế.
 
@@ -10,6 +11,8 @@ Chế độ `kids_mv` dùng Three.js và bộ dựng sẵn có. Nhân vật đư
 Nếu chỉ đang sửa kit, không hỏi tên kênh. Nếu đang làm video, thiếu tên kênh phải hỏi trước rồi chờ. Không gửi nhạc, lời hoặc hình lên dịch vụ bên ngoài. Giữ toàn bộ nội dung của bài trong `videos/<slug>/`. Không tự đăng, commit hay push. Chỉ dùng tài nguyên miễn phí có quyền sử dụng, ghi nguồn vào FACTS.md khi có tài sản ngoài hoặc khẳng định thực tế. Không đưa nội dung từ video tham khảo vào bản dựng.
 
 ## Chuẩn bị và tạo dự án
+
+Với nhạc Suno và lời gốc, dùng [lệnh nhập cả hai tệp](kids-music.md#nhập-nhạc-suno-và-lời-gốc). Lệnh tạo mẫu không kèm tệp bên dưới dùng để xem ví dụ 16 giây.
 
 Cần Node 22+, Python 3.10+, FFmpeg có libx264 và Git Bash nếu chạy build.sh trên Windows. Cài gói Node một lần từ gốc repo bằng `npm ci --prefix kit`. Không cần tải Chromium, model giọng, dịch vụ trả phí hoặc gọi API Suno. Nếu bước cài hoặc tải bị chặn, dừng và báo lệnh cùng thông báo lỗi theo AGENTS.md.
 
@@ -25,7 +28,7 @@ Lệnh tạo bản sao [song.json](../examples/kids-mv/song.json) và [scene.js]
 ## Làm việc theo bài hát
 
 1. Thêm `"audio": "bai-hat.wav"` hoặc đường dẫn cục bộ tuyệt đối vào song.json. Trên Windows dùng dấu / hoặc gạch chéo ngược đã escape trong JSON. WAV PCM dùng Python wave. Với MP3 hoặc WAV không được wave hỗ trợ, FFmpeg giải mã để đo thời lượng. Không tự cắt khoảng im lặng. Nếu chưa có nhạc, bỏ audio và đặt duration theo giây cho bản nháp.
-2. Nhập beats theo giây từ đầu tệp hoặc dùng bpm và offset cho nhịp đều. Beats ưu tiên hơn bpm. Mặc định 110 BPM chỉ dùng thử.
+2. Dùng [phân tích nhạc](kids-music.md) để ước lượng phách và đoạn từ bản thu hoặc tự đặt mốc. Với nhịp đều, dùng `"bpm": 120, "offset": 0.32` với offset là thời điểm phách đầu. Beats thủ công ưu tiên hơn BPM. Xóa cả beats, bpm và offset của mẫu nếu muốn tự dò. BPM mặc định 110 chỉ là giá trị thử. Khi chưa nghe được nhạc, nói rõ các mốc là ước lượng. Có thể đối chiếu với sóng âm trong [Audacity](https://manual.audacityteam.org/man/importing_and_exporting_labels.html).
 3. Lập bảng gồm mốc, câu hát, nhân vật, hành động chính, điểm chạm, cỡ cảnh. Viết shots mới, bỏ các câu mẫu. Dùng [hướng dẫn hình ảnh](kids-style.md) để chọn màu, độ tương phản và nhịp giữ dáng. Một câu nên có một hành động đọc được khi tắt chữ. Đoạn dạo có thể kể chuyện bằng hướng mắt, đạo cụ và cận cảnh. Đổi tư thế hoặc góc nhìn khi điệp khúc quay lại.
 4. Dùng một mã cố định cho mỗi nhân vật. Dàn cảnh theo ý nghĩa của lời. Ví dụ, trước khi chỉ lên bầu trời, cho mắt nhìn lên, sau đó mới đưa tay và cắt sang chi tiết. Đặt điểm chạm của động tác vỗ vào phách, kiểm ở cả khung trước và sau.
 
@@ -45,7 +48,7 @@ Lệnh tạo bản sao [song.json](../examples/kids-mv/song.json) và [scene.js]
 | mood | smile, joy, surprise, worried, sleep. |
 | keys | Mốc at tính bằng giây **từ đầu cảnh**. Đổi action, mood, mouth tức thời. Nội suy lookX, lookY (−1 đến 1), tilt, leftArm, rightArm, leftElbow, rightElbow (radian). Đặt góc ban đầu nếu muốn nội suy ngay từ đầu. Trái và phải tính theo hình trước khi flip. |
 | mouthCues | Mảng ở gốc, ví dụ `[{"actor":"may","start":10.5,"end":10.8,"shape":"o"}]`. Mốc tuyệt đối, không chồng cùng vai. Chọn smile, open, o, wide, rest, frown. Ưu tiên cao hơn mouth và mood. |
-| lyrics | Mảng ở gốc gồm start, end tuyệt đối và text, không chồng nhau. Đặt [] để tắt. |
+| lyrics | Mảng ở gốc gồm start, end tuyệt đối và text, không chồng nhau. Dùng music.karaoke và words để nhấn từng tiếng. Đặt [] và bỏ nguồn lời tự động để tắt. |
 | callout | Trong cảnh, ví dụ `{"actor":"dot","text":"Bộp!"}`. Chữ nhấn đi theo đầu nhân vật. Chỉ dùng từ ngắn. |
 
 ## Mở rộng bằng code trong scene.js của bài

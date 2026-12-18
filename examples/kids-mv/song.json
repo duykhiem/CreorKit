@@ -3,13 +3,17 @@
   "duration": 16,
   "bpm": 120,
   "offset": 0,
+  "music": {"singer": "may", "karaoke": true},
   "cast": {
     "may": {
       "kind": "child",
+      "outfit": "overalls",
+      "accessory": "bow",
       "delay": 0.85
     },
     "dot": {
-      "kind": "fox"
+      "kind": "fox",
+      "outfit": "stripes"
     },
     "leaf": {
       "kind": "rabbit",
@@ -31,6 +35,11 @@
           "x": 570,
           "y": 729,
           "action": "wave",
+          "view": "threeQuarter",
+          "clips": [
+            {"name":"nod","start":0,"end":2.1},
+            {"name":"sway","start":1.8,"end":4,"rate":0.5}
+          ],
           "lookX": 1
         },
         "leaf": {
@@ -39,6 +48,7 @@
           "y": 715,
           "scale": 0.91,
           "action": "walk",
+          "view": "profile",
           "flip": true,
           "lookX": -1
         }
@@ -86,11 +96,12 @@
           "x": 800,
           "y": 710,
           "action": "listen",
+          "view": "threeQuarter",
           "mood": "surprise",
           "lookY": -1,
           "lookX": 1,
           "keys": [
-            {"at": 1.5, "lookX": -1, "tilt": -0.08},
+            {"at": 1.5, "lookX": -1, "tilt": -0.08, "view": "front"},
             {"at": 2.4, "lookX": 0, "lookY": 0, "action": "sing", "mood": "smile"},
             {"at": 3.5, "tilt": 0.09, "mood": "joy"}
           ]

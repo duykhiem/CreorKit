@@ -2,7 +2,9 @@
 
 ## Chọn quy trình trước khi làm
 
-Với `kids_mv` chỉ dùng watermark tên kênh, không in tên trên áo, nhân vật hay bối cảnh.
+Với `kids_mv` chỉ dùng watermark tên kênh, không in tên trên áo, nhân vật hay bối cảnh. Đọc [nhân vật](docs/kids-character.md), [diễn hoạt](docs/kids-animation.md), [phân tích nhạc](docs/kids-music.md) và [căn lời](docs/kids-lyrics.md). Tôn trọng mốc và lời người dùng đã đặt, nghe kiểm tra nếu có nhạc. Các mốc tự động là đề xuất.
+
+Khi người dùng gửi nhạc Suno kèm lời gốc, nhập cả hai qua `tools/new_video.py <slug> --mode kids_mv --channel "<tên đã xác nhận>" --audio "<bản thu>" --lyrics "<lời gốc>"`. Nếu lời được dán trong chat, lưu nguyên văn thành TXT UTF-8 trong thư mục bài. Giữ nguyên lời, dấu tiếng Việt và thứ tự câu lặp. Không tự nhận dạng lại hoặc viết lại lời. Chạy music_timeline.py để xem phách và mốc câu trước khi viết phân cảnh. Thay cảnh nháp bằng storyboard của bài, kiểm lại các khoảng dạo, điệp khúc và nốt ngân.
 
 - **MV thiếu nhi, hoạt hình 2D theo bài hát, nhạc Suno** dùng `kids_mv`. Đọc [quy trình MV](docs/kids-mv.md), [phong cách](docs/kids-style.md) và [mẫu](examples/kids-mv/song.json). Dùng Three.js trong kit, khung ngang 16:9, `song.json`, không TTS, giao bản hình im lặng để ghép nhạc. Không áp dụng các bước thuyết minh, tìm model kỹ thuật, cắt lớp và phối nhạc của chế độ giải thích cho MV.
 - **Làm video thực tế** phải hỏi tên kênh nếu chưa biết và chờ. Với MV, lập phân cảnh theo bản nhạc, dựng ba ảnh mở đầu, cận biểu cảm, hành động rồi chờ duyệt trước khi dựng toàn bài. Tạo nhân vật và cảnh nguyên bản, chỉ dùng tài nguyên miễn phí được phép. Giữ các quy tắc riêng tư, không đăng, không commit, dừng khi cài/tải bị chặn và báo đúng phần đã kiểm.
