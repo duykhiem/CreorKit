@@ -1,0 +1,149 @@
+{
+  "channel": "",
+  "duration": 16,
+  "bpm": 120,
+  "offset": 0,
+  "cast": {
+    "may": {
+      "kind": "child",
+      "delay": 0.85
+    },
+    "dot": {
+      "kind": "fox"
+    },
+    "leaf": {
+      "kind": "rabbit",
+      "delay": 1.2
+    }
+  },
+  "shots": [
+    {
+      "start": 0,
+      "name": "Chào bạn",
+      "set": "orchard",
+      "toCamera": [
+        790,
+        445,
+        1.08
+      ],
+      "actors": {
+        "dot": {
+          "x": 570,
+          "y": 729,
+          "action": "wave",
+          "lookX": 1
+        },
+        "leaf": {
+          "x": 1170,
+          "toX": 1020,
+          "y": 715,
+          "scale": 0.91,
+          "action": "walk",
+          "flip": true,
+          "lookX": -1
+        }
+      }
+    },
+    {
+      "start": 4,
+      "name": "Vỗ tay",
+      "set": "orchard",
+      "camera": [
+        600,
+        485,
+        1.24
+      ],
+      "actors": {
+        "dot": {
+          "x": 570,
+          "y": 729,
+          "action": "clap",
+          "mood": "joy"
+        }
+      },
+      "callout": {
+        "actor": "dot",
+        "text": "Bộp!"
+      }
+    },
+    {
+      "start": 8,
+      "name": "Nghe mưa",
+      "set": "veranda",
+      "rain": true,
+      "camera": [
+        820,
+        458,
+        1.28
+      ],
+      "toCamera": [
+        800,
+        423,
+        1.92
+      ],
+      "actors": {
+        "may": {
+          "x": 800,
+          "y": 710,
+          "action": "listen",
+          "mood": "surprise",
+          "lookY": -1,
+          "lookX": 1,
+          "keys": [
+            {"at": 1.5, "lookX": -1, "tilt": -0.08},
+            {"at": 2.4, "lookX": 0, "lookY": 0, "action": "sing", "mood": "smile"},
+            {"at": 3.5, "tilt": 0.09, "mood": "joy"}
+          ]
+        }
+      }
+    },
+    {
+      "start": 12,
+      "name": "Cùng nhảy",
+      "set": "veranda",
+      "actors": {
+        "dot": {
+          "x": 390,
+          "y": 726,
+          "action": "dance"
+        },
+        "may": {
+          "x": 800,
+          "y": 700,
+          "action": "clap",
+          "mood": "joy"
+        },
+        "leaf": {
+          "x": 1210,
+          "y": 735,
+          "action": "hop",
+          "scale": 0.91,
+          "flip": true,
+          "mood": "joy"
+        }
+      }
+    }
+  ],
+  "lyrics": [
+    {
+      "start": 0.5,
+      "end": 3.8,
+      "text": "Vẫy tay chào bạn mới"
+    },
+    {
+      "start": 4,
+      "end": 7.8,
+      "text": "Vỗ tay theo nhịp nào!"
+    },
+    {
+      "start": 8,
+      "end": 11.8,
+      "text": "Kìa, mưa gõ trên mái"
+    },
+    {
+      "start": 12,
+      "end": 15.8,
+      "text": "Hai đứa mình cùng nhảy!"
+    }
+  ]
+}

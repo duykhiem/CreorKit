@@ -1,5 +1,6 @@
 # Dependencies and downloaded models
 node_modules/
+kit/.venv-music/
 models/
 __pycache__/
 *.pyc
@@ -9,6 +10,7 @@ videos/*
 !videos/README.md
 
 # Media and render output anywhere
+references/videos/
 *.mp4
 *.wav
 *.mov

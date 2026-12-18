@@ -1,5 +1,14 @@
 # CreorKit: hướng dẫn cho AI agent
 
+## Chọn quy trình trước khi làm
+
+Với `kids_mv` chỉ dùng watermark tên kênh, không in tên trên áo, nhân vật hay bối cảnh.
+
+- **MV thiếu nhi, hoạt hình 2D theo bài hát, nhạc Suno** dùng `kids_mv`. Đọc [quy trình MV](docs/kids-mv.md), [phong cách](docs/kids-style.md) và [mẫu](examples/kids-mv/song.json). Dùng Three.js trong kit, khung ngang 16:9, `song.json`, không TTS, giao bản hình im lặng để ghép nhạc. Không áp dụng các bước thuyết minh, tìm model kỹ thuật, cắt lớp và phối nhạc của chế độ giải thích cho MV.
+- **Làm video thực tế** phải hỏi tên kênh nếu chưa biết và chờ. Với MV, lập phân cảnh theo bản nhạc, dựng ba ảnh mở đầu, cận biểu cảm, hành động rồi chờ duyệt trước khi dựng toàn bài. Tạo nhân vật và cảnh nguyên bản, chỉ dùng tài nguyên miễn phí được phép. Giữ các quy tắc riêng tư, không đăng, không commit, dừng khi cài/tải bị chặn và báo đúng phần đã kiểm.
+- **Nghiên cứu hoặc bảo trì kit** không cần tên kênh. Dùng dữ liệu kiểm thử riêng. Không tự tạo MV hoàn chỉnh cho người dùng.
+- **Video giải thích 3D** dùng quy trình còn lại bên dưới.
+
 Bạn là AI (Claude Code, Codex hay agent khác) vừa clone repo này. Người dùng sẽ đưa cho bạn một chủ đề (một đồ vật, một hiện tượng hay một vấn đề đời thường). Việc của bạn là làm ra **một video dọc 1080×1920, 30 fps, kiểu 3D cel-shaded cắt lớp (cutaway), lời đọc tiếng Việt**, bằng đúng bộ mã trong repo này.
 
 *English summary: clone, read `PROMPT.md`, make `videos/<slug>/` with `tools/new_video.py`, research facts with sources, write `script.json`, model the object in `scene.js` with Three.js, render 3 stills for approval, then `kit/build.sh`. Ask for the channel name first if you don't know it. Details below are in Vietnamese; commands are the same in any language.*

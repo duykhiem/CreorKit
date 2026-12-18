@@ -52,7 +52,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: glArgs,
 });
-const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
+const page = await browser.newPage({ viewport: { width: TL.w, height: TL.h }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.error('page error:', e.message));
 page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
 const options=new URLSearchParams({look:process.env.CREOR_LOOK||'',ao:process.env.CREOR_AO||''});
@@ -62,7 +63,7 @@ const err = await page.evaluate(() => window.ERROR);
 if (err) { console.error(err); await browser.close(); server.close(); process.exit(1); }
 
 const frameAt = async t => Buffer.from((await page.evaluate(t => window.renderFrame(t), t)).split(',')[1], 'base64');
-const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
+
 
 try {
   if (mode === 'check') {
@@ -81,7 +82,7 @@ try {
   } else {
     const out = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
-    const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(TL.fps), '-c:v', 'png', '-i', '-',
+    const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(TL.fps), '-c:v', 'png', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now();
     for (let f = f0; f < f1; f++) {

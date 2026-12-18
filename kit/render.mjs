@@ -20,6 +20,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { studioPass } from './web/studio.js';
 import { modelLoader, lightModels } from './web/assets.js';
+import * as Kids from './web/kids/index.js';
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter(a => a.startsWith('--')));
@@ -77,12 +78,13 @@ renderer.debug.onShaderError=(gl,program,vs,fs)=>{
 };
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-const look=process.env.CREOR_LOOK || TL.look || 'studio';
+const kids = TL.mode === 'kids_mv';
+const look=kids ? 'classic' : process.env.CREOR_LOOK || TL.look || 'studio';
 K.setLook(look);
 const studio=look==='studio' && process.env.CREOR_AO!=='0' ? studioPass(W,H) : null;
 const rt = new THREE.WebGLRenderTarget(W, H, { samples: studio?0:4, depthBuffer: !studio, stencilBuffer: !studio });
 const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
+const perspective = kids ? null : new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
 const model=modelLoader(async file=>new Uint8Array(await fs.promises.readFile(file)).buffer, async bytes=>{
   const image=await napi.loadImage(Buffer.from(bytes));
   const ctx=napi.createCanvas(image.width,image.height).getContext('2d');
@@ -92,30 +94,36 @@ const model=modelLoader(async file=>new Uint8Array(await fs.promises.readFile(fi
   tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;
   return tex;
 });
-const world = await S.build({ THREE, K, M, TL, model });
+const canvas = (w,h) => napi.createCanvas(w,h);
+const world = await S.build({ THREE, K, M, TL, model, Kids, canvas });
+const cam = kids ? world.cam : perspective;
 scene.background = new THREE.Color(world.background || '#f7f3ec');
 scene.add(world.root);
 const environment=lightModels(world,scene,renderer);
-const SHOT = shotList(TL.lines);
+const SHOT = kids ? null : shotList(TL.lines);
+const lastT0 = TL.lines.at(-1)?.t0 ?? 0;
 
 // ---------------- 2D canvas for the finished frame: 3D pixels first, then the text on top
 const out = napi.createCanvas(W, H), ctx = out.getContext('2d');
 const px = new Uint8Array(W * H * 4), img = ctx.createImageData(W, H), row = W * 4;
 const v = new THREE.Vector3();
 const project = p => { v.set(p[0], p[1], p[2]).project(cam); return [(v.x * 0.5 + 0.5) * W, (1 - (v.y * 0.5 + 0.5)) * H]; };
-const lastT0 = TL.lines[TL.lines.length - 1].t0;
+
 
 function drawFrame(t) {
   const st = world.update(t) || {};
-  const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
-  cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+  if (!kids) {
+    const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
+    cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+  }
   if(studio) studio.render(renderer,scene,cam,rt);
   else { renderer.setRenderTarget(rt); renderer.render(scene, cam); }
   renderer.setRenderTarget(null);
   renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
   for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * row, (H - y) * row), y * row);   // GL rows are bottom-up
   ctx.putImageData(img, 0, 0);
-  UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
+  if (kids) world.overlay(ctx,t,st);
+  else UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
 }
 
 try {
@@ -137,7 +145,7 @@ try {
       if(!pos || !pos.count || !pos.array.every(Number.isFinite)) throw Error('Empty or non-finite mesh: '+(m.name||type));
     });
     console.log(JSON.stringify({geometry,finishes}));
-    if(!Object.keys(finishes).some(f=>!['other','satin','matte'].includes(f)))
+    if(!kids && !Object.keys(finishes).some(f=>!['other','satin','matte'].includes(f)))
       console.warn('Check material separation on close-ups: only default or matte surfaces detected.');
     if (/swiftshader|llvmpipe/i.test(info.renderer)) console.log('CPU rendering (SwiftShader): works, slower than a graphics card.');
     if (!info.channel) console.log('WARNING: script.json has no "channel": the channel name will not appear (PROMPT.md 5.8).');
@@ -154,7 +162,7 @@ try {
   } else {
     const file = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
-    const ff = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(TL.fps), '-i', '-',
+    const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(TL.fps), '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
     ff.on('error', e => { console.error('ffmpeg not found in PATH: ' + e.message); process.exit(1); });
     const t0 = Date.now();

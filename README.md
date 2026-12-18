@@ -1,5 +1,9 @@
 # CreorKit
 
+**[Làm MV hoạt hình thiếu nhi bằng Claude Code hoặc Codex](docs/kids-mv.md)** · [Mẫu song.json](examples/kids-mv/song.json) · [Nghiên cứu hình ảnh](docs/kids-style.md) · [So sánh công cụ mã nguồn mở](docs/kids-opensource.md)
+
+Chế độ `kids_mv` dựng hoạt hình nhiều lớp theo phách và mốc lời do người dùng cung cấp. Xuất MP4 ngang 1920×1080 không âm thanh để tự ghép nhạc. Chế độ mặc định vẫn tạo video giải thích dọc.
+
 **Chạy trong sandbox** · [Các URL theo từng tính năng](docs/sandbox.md) · [Danh sách wildcard để sao chép](docs/sandbox-domains.txt) · [Tên miền cụ thể](docs/sandbox-domains-exact.txt)
 
 **Ưu tiên model 3D miễn phí.** Đọc [tìm, xem và chọn model](docs/free3d.md). Công cụ `python tools/free3d.py search "alarm clock"` tìm bằng tiếng Anh, mở rộng các tên đồng nghĩa và tải chỉ mục Poly Haven ở lần đầu. Có thể tìm thêm trên Sketchfab, nhập ZIP Kenney và dùng vật liệu PBR. Dự án không dùng dịch vụ trả phí.

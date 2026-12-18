@@ -8,6 +8,7 @@ import * as M from './parts.js';
 import * as UI from './overlay.js';
 import { studioPass } from './studio.js';
 import { modelLoader, lightModels } from './assets.js';
+import * as Kids from './kids/index.js';
 import { cameraAt, shotList } from './camera.js';
 
 try {
@@ -17,7 +18,8 @@ try {
   const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);
 
   const query=new URLSearchParams(location.search);
-  const look=query.get('look')||TL.look||'studio';
+  const kids = TL.mode === 'kids_mv';
+  const look=kids ? 'classic' : query.get('look')||TL.look||'studio';
   K.setLook(look);
   const studio=look==='studio' && query.get('ao')!=='0' ? studioPass(W,H) : null;
   const renderer = new THREE.WebGLRenderer({ antialias: !studio, stencil:true, preserveDrawingBuffer: true });
@@ -27,18 +29,21 @@ try {
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
+  const perspective = kids ? null : new THREE.PerspectiveCamera(40, W / H, 0.05, 30);
   await document.fonts.load('800 40px "Be Vietnam Pro"', 'Ắ ư');
   await document.fonts.load('600 30px "Be Vietnam Pro"', 'Ắ ư');
   const model=modelLoader(async file=>(await fetch('/'+file)).arrayBuffer(),async (bytes,type)=>{
     const image=await createImageBitmap(new Blob([bytes],{type}),{colorSpaceConversion:'none'});
     return new THREE.Texture(image);
   });
-  const world = await S.build({ THREE, K, M, TL, model });
+  const canvas = (w,h) => Object.assign(document.createElement('canvas'), {width:w,height:h});
+  const world = await S.build({ THREE, K, M, TL, model, Kids, canvas });
+  const cam = kids ? world.cam : perspective;
   scene.background = new THREE.Color(world.background || '#f7f3ec');
   scene.add(world.root);
   lightModels(world,scene,renderer);
-  const SHOT = shotList(TL.lines);
+  const SHOT = kids ? null : shotList(TL.lines);
+  const lastT0 = TL.lines.at(-1)?.t0 ?? 0;
 
   const out = document.getElementById('out'); out.width = W; out.height = H;
   const ctx = out.getContext('2d');
@@ -47,12 +52,14 @@ try {
 
   window.renderFrame = (t, type = 'image/png') => {
     const st = world.update(t) || {};
-    const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
-    cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+    if (!kids) {
+      const c = (world.camera || cameraAt)(t, TL, world.shots, SHOT);
+      cam.position.set(...c.eye); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.lookAt(...c.target); cam.updateMatrixWorld();
+    }
     if(studio) studio.render(renderer,scene,cam); else renderer.render(scene,cam);
     ctx.drawImage(renderer.domElement, 0, 0);
-    const lastT0 = TL.lines[TL.lines.length - 1].t0;
-    UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
+    if (kids) world.overlay(ctx,t,st);
+    else UI.drawOnscreen(ctx, t, TL, project, world.anchors || {}, (st.cut || 0) * (t < lastT0 ? 1 : 0));
     return out.toDataURL(type, 0.95);
   };
   window.glInfo = () => {

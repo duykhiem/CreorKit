@@ -14,9 +14,37 @@ ap.add_argument('slug', help='tên thư mục, chữ thường không dấu, n�
 ap.add_argument('--from', dest='src', help='script.json có sẵn để chép (vd. examples/tu-lanh/script.json)')
 ap.add_argument('--channel', help='tên kênh in trên vật (PROMPT.md 5.8)')
 ap.add_argument('--force', action='store_true', help='ghi đè script.json và scene.js nếu đã có')
+ap.add_argument('--mode', choices=('explainer', 'kids_mv'), default='explainer')
 a = ap.parse_args()
 if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', a.slug): sys.exit('slug: chỉ a-z, 0-9 và dấu gạch, ví dụ am-sieu-toc')
-d = os.path.join(REPO, 'videos', a.slug); os.makedirs(os.path.join(d, 'voice'), exist_ok=True)
+d = os.path.join(REPO, 'videos', a.slug)
+kids = a.mode == 'kids_mv'
+if os.path.exists(os.path.join(d, 'script.json' if kids else 'song.json')):
+    sys.exit('Thư mục đã dùng cho chế độ khác. Hãy chọn slug mới.')
+if kids:
+    if not (a.channel or '').strip():
+        ap.error('kids_mv cần --channel')
+    if a.src:
+        ap.error('--from dùng với explainer. Sửa song.json sau khi tạo dự án MV.')
+    os.makedirs(d, exist_ok=True)
+    template = os.path.join(REPO, 'examples', 'kids-mv')
+    for name in ('song.json', 'scene.js'):
+        dest = os.path.join(d, name)
+        if os.path.exists(dest) and not a.force:
+            print('giữ nguyên', dest)
+            continue
+        src = os.path.join(template, name)
+        if name == 'scene.js':
+            shutil.copy(src, dest)
+        else:
+            with open(src, encoding='utf-8') as f:
+                data = json.load(f)
+            data['channel'] = a.channel.strip()
+            with open(dest, 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+    print(f'cd videos/{a.slug} và chỉnh song.json theo docs/kids-mv.md')
+    sys.exit(0)
+os.makedirs(os.path.join(d, 'voice'), exist_ok=True)
 SKELETON = {
     "title": "Dòng 1 tiêu đề | dòng 2 có [từ khoá]",
     "channel": "",
