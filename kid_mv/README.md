@@ -29,6 +29,8 @@ node ../../kid_mv/kit/render.mjs still 0 mo-dau.png
 
 Xem [hồ sơ và quy tắc giữ hình](docs/characters/README.md). Khi dùng mẫu dựng sẵn không có assetId có thể bỏ qua bước khóa. Dựng thêm hai ảnh biểu cảm và hành động theo giây thực của bài. Sau khi duyệt mới dùng `sh ../../kid_mv/kit/build.sh picture.mp4` trong Git Bash và [ghép âm thanh](docs/kids-mux.md) khi cần.
 
+Sau khi đã biên dịch timeline và duyệt hình, có thể chạy trực tiếp `node ../../kid_mv/kit/render.mjs video picture.mp4` trong PowerShell. Bộ dựng tự chọn GPU hoặc CPU và mặc định giữ chất lượng libx264. Xem [cách chọn thiết bị và kiểm tra chất lượng](docs/kids-playback.md#thiết-bị-và-dựng-song-song) cùng [kết quả đo](docs/render-benchmark.md).
+
 ## Chỉ mục
 
 | Công việc | Tài liệu |

@@ -2,6 +2,34 @@
 
 Ở mỗi cụm câu, điền “Ai muốn gì? Vừa nhận ra điều gì? Làm gì để người xem biết? Ai nhìn thấy và đáp lại?”. Vẽ ba dáng nhỏ trước khi đặt khóa. Dáng chờ, dáng hành động và dáng sau khi thấy kết quả phải phân biệt được khi bỏ màu, lời và hiệu ứng.
 
+## Tỉ lệ đầu, thân và chân
+
+Chọn dáng cho từng vai từ khi lập dàn nhân vật. Nhìn bóng toàn thân ở cỡ trung. Cần thấy vai, bụng, hông và khoảng trống giữa hai chân. Khi quay đầu, mắt, mũi và miệng đi cùng nhau. Bàn chân nối mềm với cổ chân, có đế hoặc đệm chân chạm sàn. Lúc bước, một chân đỡ trọng lượng trong khi chân kia nhấc lên. Khi nhảy, kiểm tra cả lúc rời và chạm đất. Xem lại các tư thế này khi nhân vật đứng ở xa và ở gần.
+
+Khai báo trong `song.json` tại `cast`. Ví dụ về hai vai không dùng tài sản khóa
+
+```json
+{
+  "cast": {
+    "em": {"kind": "mouse", "ageBand": "preschool", "posture": "upright"},
+    "chi": {"kind": "rabbit", "headShare": 0.50}
+  }
+}
+```
+
+- `headShare` là chiều cao đầu từ mốc đỉnh đến cằm chia cho chiều cao đứng từ đỉnh đến sàn. Mẫu đứng cho phép 0,45–0,58. Đây là giới hạn của mẫu vẽ. Tách tỉ lệ này khỏi chiều cao cả vai và [phối cảnh](staging.md#tầm-vóc-và-phối-cảnh).
+- Bé người, thỏ và cáo mặc định đứng thẳng với tỉ lệ 0,51 hoặc 0,48 nếu là người lớn. Mèo và chuột vẽ theo từng tư thế dùng `posture: "upright"` khi đi hai chân, mặc định của dáng đứng là 0,54 hoặc 0,50 nếu trưởng thành. Với dáng bốn chân, chim, cá và các loài khác, giữ `natural`, không đặt `headShare`. Đánh giá theo hình thể riêng của loài.
+- Mèo và chuột có tài sản khóa mặc định dùng `auto`. Mẫu phân lớp tương thích cần tách đầu, hai tay, khăn cổ, đuôi và thân có hai mốc bàn chân. Nếu không tương thích, `auto` giữ hình gốc. Chọn `upright` để báo lỗi khi thiếu cấu trúc đó. Giữ tệp đã khóa nguyên vẹn. Duyệt lại hình trước khi dựng.
+- Mèo và chuột đứng thẳng tự luân phiên chân khi đi hoặc chạy. Khi vừa đưa tay vừa bước, đặt `stepPhase` trong tư thế hoặc khóa chuyển động. Giá trị 0 đặt cả hai chân xuống, +1 nhấc chân trái, −1 nhấc chân phải theo hệ tọa độ của bản vẽ. Không nâng cả cơ thể theo bước mỗi lần nhấc chân.
+
+### Vai và bàn tay
+
+Với mọi vai, xem đường viền từ vai đến bàn tay ở dáng nghỉ, giữa động tác và khi chạm đích. Tránh vẽ vòng tròn ở khớp vai, tách tay thành các đốt hoặc dùng mảng màu che nét viền. Để tay nghỉ sát thân lúc nghe, ôm nhẹ trước bụng lúc ngập ngừng, chỉ đưa tay về phía có mục đích. Xem cả khung trước và sau tiếp xúc để phát hiện tay xuyên qua bạn diễn, che mặt hoặc dừng lơ lửng.
+
+Mèo và chuột đứng thẳng dùng chung nét vẽ liền từ vai đến đầu ngón. Đặt `tuck` từ 0 đến 1 trong tư thế hoặc `keys` để khép hai tay trước bụng. Khi cần với, chọn `action: "paw"` và tăng `effort` dần từ 0 đến 1. Mốc `paw` nằm trong lòng bàn tay, đi theo hướng lật nhân vật. Khi chỉ cần chạm nhẹ, kiểm cả đầu ngón ở cỡ cảnh thật. Với vai mặc áo hoặc có cánh, giữ cấu trúc tay áo hay cánh riêng của mẫu.
+
+Biên dịch lại bằng `music_timeline.py` để cập nhật `timeline.proportions` cả với dự án dựng thủ công. Với cảnh tự viết, gọi `rig.pose` trên vai của `Kids.stage`. Bỏ lớp chân vẽ đè hoặc lệnh bóp riêng chiều dọc thân trước khi thử lại. Cảnh thay toàn bộ nhân vật phải cung cấp đúng các mốc đo hoặc dùng dáng riêng và kiểm hình thủ công.
+
 ## Tạo hình gia đình
 
 Đọc lời và kịch bản để xác định nhân vật nào có quan hệ huyết thống. Một cách xưng hô hay hai nhân vật cùng loài chưa đủ để kết luận. Dành ít nhất một nét nổi bật cho từng nhóm, ưu tiên màu lông, tóc hoặc mắt. Nếu lời hát mô tả màu khác nhau, giữ màu trong lời và chọn một điểm chung khác như hình tai hoặc chỏm tóc. Hãy chọn nét giúp bé nhận ra gia đình ở cỡ cảnh trung.

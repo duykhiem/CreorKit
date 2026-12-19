@@ -2,6 +2,30 @@
 
 Khi Claude hay Codex đã chọn mạch truyện, hãy hình dung một em bé xem đoạn phim tắt tiếng. Sau mỗi câu, em có đoán được ai sắp làm gì, ở đâu và vì sao không? Nếu em phải tìm nhân vật mới ở góc khác của màn hình, hãy để nhân vật trước báo hiệu bằng mắt, chuyển động hoặc một đồ vật.
 
+## Tầm vóc và phối cảnh
+
+Chốt chiều cao của từng vai trên cùng một mặt sàn, rồi dàn đường đi và chọn cỡ máy. Dùng tuổi, loài và quan hệ để đọc rõ vai kể cả khi tắt âm. Với thành viên cùng loài trong `families`, khai báo `ageBand` hoặc `safety.ages`. Director mặc định cho vai trưởng thành cao 1,65 lần bé. Mức tối thiểu 1,4 là quy ước tạo hình của kit. Hai vai cùng tuổi hoặc khác loài không tự ghép cặp.
+
+Khi một vai tiến về máy hoặc lùi xa, ghi mốc chân vào `perspective` ở cấp ngoài của `direction.json`. Ví dụ mẹ đi từ sân vào nhà trong khi bé đứng trên thảm.
+
+```json
+{
+  "perspective": {
+    "horizonY": 270,
+    "nearY": 760,
+    "actors": {
+      "kit": {"height": 305, "ground": [[0,760]]},
+      "mom": {"height": 518, "ground": [[0,438],[3,553],[8,760]]}
+    }
+  }
+}
+```
+
+- Hệ tọa độ sân khấu 1600 × 900, Y tăng xuống dưới. `height` ở đây là chiều cao chuẩn ở mặt sàn gần khi máy quay 1×. `beats[].height` là tỉ lệ cỡ khung mong muốn tại mặt phẳng đó. Để máy đủ rộng cho cả gia đình. Tránh zoom bù theo từng bước khiến người từ xa trông lớn sẵn.
+- Mỗi mốc `ground` là cặp giây tuyệt đối và Y của điểm đặt chân trên mặt đất. Các mốc phải tăng theo thời gian và nằm dưới đường chân trời. Sân khấu nội suy mềm, giữ mốc đầu và cuối ở ngoài khoảng di chuyển. Hệ số phối cảnh bằng `(groundY - horizonY) / (nearY - horizonY)`. Áp dụng một lần trước zoom chung. Không đổi độ lớn khi chỉ đi ngang. Nếu bỏ `ground`, giữ đường đi Y cũ và tầm vóc chuẩn.
+- Tách chuyển động nhún, nhảy và bay khỏi khoảng cách. Khi đã đặt `ground`, truyền `lift` dương cho độ nâng khỏi sàn trong `rig.pose`. Vai dùng phối cảnh lấy tỉ lệ từ hồ sơ kể cả khi cảnh riêng truyền `scale`. Với dáng riêng, đo chiều cao thật của nét vẽ ở scale 1 gồm hệ số của bộ nhân vật rồi ghi `drawingHeight`. Ghi `footOffset` nếu bàn chân thấp hơn gốc hình. Cảnh tự vẽ ngoài rig có thể dùng `Kids.depthFactor(TL.perspective, groundY)`.
+- Xem ảnh lúc xa, giữa đường và đứng cạnh nhau. Kiểm đường chân, bóng, tầm mắt, cỡ đầu và điểm chạm tay. Mẹ có thể trông nhỏ hơn bé lúc ở xa. Khi về cạnh bé phải thấy rõ chênh lệch. Chạy QA với `--strict`. `perspective-height` báo nét vẽ lệch hơn 24% so với dự kiến. `perspective-family` báo tỉ lệ sau khi loại ảnh hưởng khoảng cách và zoom thấp hơn 1,4. Kiểm tra lại các tư thế cúi hoặc nằm trước khi thay đổi hồ sơ.
+
 ## Từ lời hát đến hành động
 
 1. Đánh dấu lúc khán giả cần thấy **kết quả**. Với câu kể về quả bóng lăn đi, có thể cho mèo nhìn bóng ở phách lấy đà, chạm bóng ở từ nhấn, rồi mở khung để thấy người đón. Đừng để máy đã quay sang người đón trước khi thấy cú chạm.

@@ -341,9 +341,11 @@ def _family_designs(cast, families):
 def direct_song(tl,plan=None,manual_cues=()):
     if __package__:
         from .director_blocking import block
+        from .director_perspective import compile_perspective
         from .director_review import review
     else:
         from director_blocking import block
+        from director_perspective import compile_perspective
         from director_review import review
     opts=_options(tl)
     if not isinstance(tl.get("cast"),dict) or not tl["cast"]:
@@ -399,7 +401,10 @@ def direct_song(tl,plan=None,manual_cues=()):
     seed=plan.get("seed",opts.get("seed",1))
     if type(seed) is not int:
         raise ValueError("director seed must be an integer")
-    board=block(events,cast,tl["duration"],seed=seed)
+    projection = compile_perspective(plan,cast,tl["duration"])
+    if projection:
+        tl["perspective"] = projection
+    board=block(events,cast,tl["duration"],seed=seed,perspective=projection)
     normalized=board.pop("events")
     tl.update(board)
     if "landscape" in plan:
@@ -438,6 +443,19 @@ def storyboard(tl):
         return f"{int(t//60):02d}:{t%60:05.2f}"
     rows=["# "+fmt(tl.get("title") or "Bảng phân cảnh"),"",
           "Bản nháp cần agent biên tập." if d.get("draft",True) else "Bản biên tập của dự án.",""]
+    if tl.get("proportions"):
+        rows += ["## Dáng và tỉ lệ", ""]
+        for actor, profile in tl["proportions"].items():
+            share = profile.get("headShare")
+            info = f" · tỉ lệ đầu khi đứng {share:.0%}" if share else " · theo dáng riêng của loài"
+            rows.append(f"- {fmt(actor)} · {profile['posture']}{info}")
+        rows += ["", "Xem cả thân, hai chân và bàn chân ở dáng nghỉ, bước và tiếp đất.", ""]
+    if "perspective" in tl:
+        p = tl["perspective"]
+        rows += ["", "## Tầm vóc và khoảng cách", "",
+                 f"Mặt sàn gần {p['nearY']} · chân trời {p['horizonY']} · máy quay 1×"]
+        for actor, spec in p["actors"].items():
+            rows.append(f"- {actor} · cao {spec['height']:g} · mốc chân {spec.get('ground', 'cùng mặt phẳng')}")
     for name, family in d.get("families", {}).items():
         palette = ", ".join(f"{k} {v}" for k, v in family.get("palette", {}).items())
         rows += [f"## Gia đình {fmt(name)}", "", "Màu chung · "+fmt(palette or "chưa chọn"), ""]

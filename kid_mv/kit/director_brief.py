@@ -78,6 +78,8 @@ def build_brief(tl):
         "sources": {"lyrics": source, "beats": tl.get("beatSource", "timeline")},
         "bpm": tl.get("bpm"), "cast": deepcopy(tl.get("cast", {})),
         "families": deepcopy(tl.get("direction", {}).get("families", {})),
+        "perspective": deepcopy(tl.get("perspective")),
+        "proportions": deepcopy(tl.get("proportions", {})),
         "safetyReview": bool(tl.get("safetyReview") or "safety" in tl.get("direction", {})),
         "safety": deepcopy(tl.get("direction", {}).get("safety")),
         "phrases": phrases, "gaps": gaps, "sections": sections, "hooks": hooks,
@@ -89,6 +91,9 @@ def build_brief(tl):
             "Nhân vật muốn gì, thử điều gì và nhờ ai để đạt được?",
             "Ai có quan hệ huyết thống trong câu chuyện? Khai báo families, chọn màu chung dễ nhận ra "
             "và phân biệt dáng, phụ kiện, tính cách theo tuổi và vai. Đối chiếu với lời bài hát.",
+            "Ai đang xa, ai đang gần? Ghi perspective và mốc chân. Khi đứng cạnh nhau, bố mẹ phải lớn hơn bé rõ rệt. Kiểm cả ba mốc xa, giữa và gần.",
+            "Vai nào đứng hai chân, vai nào giữ dáng tự nhiên của loài? Kiểm tỉ lệ đầu, thân, bước chân và điểm chạm sàn ở dáng nghỉ, quay, bước và đáp đất. Giữ nguyên cụm mặt khi chỉnh đầu.",
+            "Xem đường viền vai, cánh tay và bàn tay ở dáng nghỉ, giữa động tác và khi chạm đích. Tay đang làm gì? Bàn tay có thật sự chạm đích, bị rời thân hoặc che mặt không?",
             "Từ nào dẫn hành động chính? Điều gì đổi sau mỗi câu?",
             "Trước khi chuyển cảnh, hướng nhìn, chuyển động hoặc vật nào dẫn mắt sang cảnh kế?",
             "Dấu hiệu vừa học còn đúng ở lượt sau không? Chọn cận chi tiết và dành chỗ cho phản ứng.",

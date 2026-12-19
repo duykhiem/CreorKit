@@ -6,11 +6,11 @@
   "engines": { "node": ">=22" },
   "dependencies": {
     "three": "0.187.0",
-    "gl": "10.0.0-rc.2",
     "@napi-rs/canvas": "1.2.1",
     "@fontsource/be-vietnam-pro": "5.3.1"
   },
   "optionalDependencies": {
+    "gl": "10.0.0-rc.2",
     "playwright-core": "1.66.0"
   }
 }

@@ -23,7 +23,7 @@ def _num(x):
     return type(x) in (int, float) and math.isfinite(x)
 
 
-def _layout(events, cast, duration):
+def _layout(events, cast, duration, perspective=None):
     """Keep seats in screen order. Never use a process-dependent hash for positions."""
     if not events or not _num(duration) or duration <= 0:
         raise ValueError("Expected story beats and a positive duration")
@@ -93,6 +93,14 @@ def _layout(events, cast, duration):
         flying = action in AIR or kind == "bee"
         y = 453 if flying else FLOOR
         h = HEIGHT[kind]*scale
+        size = (perspective or {}).get("actors", {}).get(actor)
+        if size:
+            # Frame using the near plane. Zooming in on a distant actor would
+            # cancel the approach. The stage projects each pose from its feet.
+            h = size["height"]
+            scale = h / HEIGHT[kind]
+            if "ground" in size:
+                y = perspective["nearY"]
         span = (b-a)*125 if action in MOBILE else 0
         if action == "hover":
             span = min(100, (b-a)*46)
@@ -378,10 +386,10 @@ def _camera(plans, links):
     return camera
 
 
-def block(beats, cast, duration, *, seed=1):
+def block(beats, cast, duration, *, seed=1, perspective=None):
     """Compile normalized, non-overlapping beats without editing the source plan."""
     events = deepcopy(list(beats))
-    anchors, plans = _layout(events, cast, duration)
+    anchors, plans = _layout(events, cast, duration, perspective)
     if events[0].get("transition", "auto") == "auto":
         events[0]["transition"] = "handoff"
     links = [_link(a, b) for a, b in pairwise(plans)]

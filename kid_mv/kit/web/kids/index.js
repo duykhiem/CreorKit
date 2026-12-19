@@ -1,5 +1,7 @@
 import {stageProps} from './props.js';
 import {assetRig} from './assets.js';
+import {projectPose} from './perspective.js';
+export {projectPose,depthFactor,groundAt} from './perspective.js';
 import * as THREE from 'three';
 import {group,painter,random,brushes} from './paint.js';
 import {scenery,palettes} from './sets.js';
@@ -37,7 +39,7 @@ function check(value,options,label) {
 function numeric(x,label) {
   if(!Number.isFinite(x)) throw Error(label+' must be a number');
 }
-const joints=['lookX','lookY','tilt','leftArm','rightArm','leftElbow','rightElbow','effort','vocal'];
+const joints=['lookX','lookY','tilt','leftArm','rightArm','leftElbow','rightElbow','effort','vocal','stepPhase','tuck'];
 function poseFields(a,id,pet=false){
   if(a.view!==undefined) check(a.view,views,'view');
   if(a.action!==undefined) check(a.action,pet?animalActions:actions,'action');
@@ -61,7 +63,7 @@ export function poseAt(actor,seconds){
     for(const key of actor.keys){
       if(!(k in key)) continue;
       if(key.at>seconds){
-        if(k in a || ['lookX','lookY','tilt'].includes(k)){
+        if(k in a || ['lookX','lookY','tilt','stepPhase','tuck'].includes(k)){
           const u=(seconds-at)/(key.at-at);
           a[k]=mix(a[k]??0,key[k],u*u*(3-2*u));
         }
@@ -176,10 +178,18 @@ export function stage({TL,canvas,assets},customize) {
   // A custom scene can draw a second pose on a turn, or offset the motion
   // clock of an entrance. Both poses must use the unquantized song clock.
   const bound=new WeakSet();
-  function bindMouth(id,rig){
-    if(!lipSync || bound.has(rig.pose))return;
+  function bindPose(id,rig){
+    const spec=TL.perspective?.actors?.[id];
+    if((!lipSync&&!spec&&!rig.proportions)||bound.has(rig.pose))return;
     const draw=rig.pose;
     rig.pose=function(a,t,beat,u,lip,...args){
+      if(rig.proportions){
+        rig.currentAction=a.action??'idle';
+        // A character can reach with its paw and walk at the same time.
+        rig.stepPhase=a.stepPhase??0;
+      }
+      if(spec)a=projectPose(TL.perspective,id,frameTime??t,a,rig.height??({child:465,rabbit:565,fox:460})[rig.kind??TL.cast[id].kind]);
+      if(!lipSync)return draw.call(this,a,t,beat,u,lip,...args);
       const shape=lipAt(id,frameTime??t);
       rig.lip=shape;
       return draw.call(this,{...a,mouth:shape},t,beat,u,shape,...args);
@@ -187,10 +197,11 @@ export function stage({TL,canvas,assets},customize) {
     bound.add(rig.pose);
   }
   let order=20;
-  for(const [id,actor] of Object.entries(TL.cast)){
+  for(const [id,spec] of Object.entries(TL.cast)){
+    const actor={...spec,proportions:TL.proportions?.[id]};
     const build=animalKinds.includes(actor.kind)?(actor.style==='rig'?animal:celAnimal):character;
     const rig=assetRig(assets,id,actor,root,art,order)??build(root,art,order,actor,{lipSync});
-    bindMouth(id,rig);
+    bindPose(id,rig);
     cast.set(id,rig); order+=30;
   }
   const updateProps=stageProps(root,art,TL,director);
@@ -203,7 +214,7 @@ export function stage({TL,canvas,assets},customize) {
       throw Error('Scene removed locked character '+id);
   }
   // Bind replacement drawings too, even if they captured the initial pose.
-  if(customize)for(const [id,rig] of cast)bindMouth(id,rig);
+  if(customize)for(const [id,rig] of cast)bindPose(id,rig);
   const cam=new THREE.OrthographicCamera(-800,800,450,-450,.1,2000);
   const grainRandom=random(40);
   const grain=canvas(400,300), gc=grain.getContext('2d');

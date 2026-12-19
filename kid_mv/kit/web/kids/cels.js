@@ -1,6 +1,7 @@
 // Hand-drawn poses in stage units. Expose a whole drawing for several frames.
 // A pose owns its contour, palette and contact points. No limb IK or puppet seams.
 import {Vector3,MathUtils} from 'three';
+import {stepForPose,drawForepaw,forepawPose,drawStandingBody,stance as feet,standingShape} from './standing.js';
 import {group,brushes} from './paint.js';
 const {clamp,lerp}=MathUtils;
 const cocoa='#473132',vanilla='#fff4d9',watermelon='#f27b63';
@@ -46,6 +47,25 @@ function drawCel(c,s,lipSync){
  const high=eff/3,front=face===0,side=face===2;
  const base={head:[0,-235],paw:[120,-55],mouth:[90,-210],crown:[0,-352],leftFoot:[-50,0],rightFoot:[50,0]};
  function head(x,y,mx,my){base.head=[x,y];base.mouth=[x+mx,y+my];}
+ function standing(fur,ink,eyeY,top,bottom,mouthX,mouthY){
+   const share=s.share,{chin,headSize}=standingShape(share),scale=headSize/(bottom-top);
+   const [left,right]=feet(step);
+   drawStandingBody(c,{fur,ink,share},step);
+   base.leftFoot=left;base.rightFoot=right;
+   base.chin=[0,chin];base.crown=[0,-400];
+   for(const d of [-1,1]){
+     const {x,y,rotation,contact}=forepawPose(chin,d,high,s.tuck,.19*step);
+     c.save();c.translate(x,y);c.rotate(rotation);c.scale(d,1);
+     drawForepaw(c,{fur,ink});
+     c.restore();
+     if(d===1)base.paw=contact;
+   }
+   // Tilt the face around the collar without tipping the supporting foot.
+   const angle=s.nod,cos=Math.cos(angle),sin=Math.sin(angle);
+   const socket=(x,y)=>[scale*(cos*x-sin*(y-bottom)),chin+scale*(sin*x+cos*(y-bottom))];
+   base.head=socket(0,eyeY);base.mouth=socket(mouthX,mouthY);base.crown=socket(0,top);
+   c.translate(0,chin);c.rotate(angle);c.scale(scale,scale);c.translate(0,-bottom);
+ }
  const leg=(x,y,h,dx,col,foot)=>{
     stroke([[x,y],[x+dx*.25,y+h*.5],[x+dx,y+h]],col,8);
     for(let a of [-1,0,1])stroke([[x+dx,y+h],[x+dx+17+a*7,y+h+4+a*5]],foot,5);
@@ -100,21 +120,24 @@ function drawCel(c,s,lipSync){
    const hx=36+high*39,hy=-218+crouch;
    head(hx,hy,side?88:35,49);base.paw=[103+stretch,-42-14*high];
    // The mitten, shoulder and back are a single drawing in the reach pose.
-   const tail=[[-100,-60],[-189,-50,-202,-126,-183,-185],[-167,-237,-198,-256,-219,-229]];
+   const tail=[[s.share?-52:-100,-60],[-189,-50,-202,-126,-183,-185],[-167,-237,-198,-256,-219,-229]];
    stroke(tail,brown,48);stroke(tail,fur,43);stroke([[-188,-147],[-186,-171,-179,-189]],orange,43);
    stroke([[-190,-239],[-201,-250,-219,-229]],vanilla,42);
-   o(-89,-16,41,15,vanilla,brown);o(42+step*17,-15,30,15,vanilla,brown);
-   shape([[-129,-30],[-153,-69,-119,-163,-49,-186],[25,-206,87,-185,85,-120],[93,-64,80,-47,45,-30],[6,-17,-96,-9,-129,-30]],fur,brown);
-   o(-69,-65,55,47,fur);o(-11,-76,43,48,pale);
-   for(let i=0;i<2;i++)stroke([[-111+18*i,-111-i*12],[-99+18*i,-100-i*12,-85+18*i,-101-i*12]],orange,8);
-   const foot=step*27;
-   const stance=[[-35,-87],[-40,-54,-40+foot,-48,-38+foot,-16],[-27+foot,5,27+foot,3,13+foot,-19],[4+foot,-37,6+foot,-53,10,-75]];
-   shape(stance,fur);stroke(stance,brown,2.6);o(-12,-82,19,11,fur,null,.21);
-   o(-13+foot,-16,20,11,vanilla);
-   const reach=[[63,-127],[91,-119,85+stretch,-80,105+stretch,-61],[120+stretch,-33,89+stretch,-18,66+stretch,-37],[46+stretch*.42,-54,36,-69,28,-81]];
-   shape(reach,fur);stroke(reach,brown,2.6);
-   o(87+stretch,-48,19,14,vanilla,null,.42);
-   c.translate(hx,hy);c.rotate(.04+high*.14);
+   if(s.share)standing(fur,brown,0,-135,94,front?0:side?75:36,42);
+   else{
+     o(-89,-16,41,15,vanilla,brown);o(42+step*17,-15,30,15,vanilla,brown);
+     shape([[-129,-30],[-153,-69,-119,-163,-49,-186],[25,-206,87,-185,85,-120],[93,-64,80,-47,45,-30],[6,-17,-96,-9,-129,-30]],fur,brown);
+     o(-69,-65,55,47,fur);o(-11,-76,43,48,pale);
+     for(let i=0;i<2;i++)stroke([[-111+18*i,-111-i*12],[-99+18*i,-100-i*12,-85+18*i,-101-i*12]],orange,8);
+     const foot=step*27;
+     const stance=[[-35,-87],[-40,-54,-40+foot,-48,-38+foot,-16],[-27+foot,5,27+foot,3,13+foot,-19],[4+foot,-37,6+foot,-53,10,-75]];
+     shape(stance,fur);stroke(stance,brown,2.6);o(-12,-82,19,11,fur,null,.21);
+     o(-13+foot,-16,20,11,vanilla);
+     const reach=[[63,-127],[91,-119,85+stretch,-80,105+stretch,-61],[120+stretch,-33,89+stretch,-18,66+stretch,-37],[46+stretch*.42,-54,36,-69,28,-81]];
+     shape(reach,fur);stroke(reach,brown,2.6);
+     o(87+stretch,-48,19,14,vanilla,null,.42);
+     c.translate(hx,hy);c.rotate(.04+high*.14);
+   }
    shape([[-119,-25],[-128,-89,-110,-139,-98,-135],[-74,-128,-58,-115,-40,-93],[4,-104,27,-98,53,-92],[89,-129,116,-142,120,-125],[133,-91,127,-53,123,-23],[148,58,66,97,-8,94],[-87,93,-149,49,-119,-25]],fur,brown);
    shape([[-108,-49],[-112,-116,-99,-111],[-84,-108,-65,-83]],'#ffb59c');
    shape([[78,-78],[106,-119,110,-109],[116,-93,111,-56]],'#ffb59c');
@@ -172,8 +195,11 @@ function drawCel(c,s,lipSync){
    const curl=-81+step*9;
    stroke([[-58,-62],[-131,21,-244,-51,-206,curl],[-171,curl-39,-144,curl+17,-178,curl+11]],lining,10);
    stroke([[-58,-62],[-131,21,-244,-51,-206,curl],[-171,curl-39,-144,curl+17,-178,curl+11]],ear,6);
-   for(let j of [-1,1])o(j*(36+step*23),-12,29,12,ear,lining,null,2);
-   o(-22,-87,84,81,fur,lining);o(4,-76,44,51,vanilla);
+   if(s.share)standing(fur,lining,-196,-335,-108,side?106:front?7:38,-151);
+   else{
+     for(let j of [-1,1])o(j*(36+step*23),-12,29,12,ear,lining,null,2);
+     o(-22,-87,84,81,fur,lining);o(4,-76,44,51,vanilla);
+   }
    const h=running?12:0;
    for(let i of [-1,1]){
      const x=side?(i===1?4:-91):i*90;
@@ -191,7 +217,9 @@ function drawCel(c,s,lipSync){
      stroke([[-52,-160+j*6],[-137,-159+j*21]],lining,2.6);
      if(!side)stroke([[78,-160+j*6],[149,-168+j*19]],lining,2.6);
    }
-   o(-12+step*14,-77,14,23,fur,lining,.8);o(49-step*13,-81,13,22,fur,lining,-.48);
+   if(!s.share){
+     o(-12+step*14,-77,14,23,fur,lining,.8);o(49-step*13,-81,13,22,fur,lining,-.48);
+   }
  }else if(k==='rooster'){
    const gold=s.fur??'#f5a43d',rim='#9b4826';
    for(let i of [-1,1])leg(i*33,-92,79,i*step*22,'#d97625','#b4592c');
@@ -284,6 +312,8 @@ export function celAnimal(parent,art,order,actor,{lipSync=false}={}){
  const root=group(parent), body=group(root),poses=new Map();
  const anchors=Object.fromEntries(['head','mouth','paw','crown','leftFoot','rightFoot'].map(k=>[k,group(body)]));
  const shadow=art(root,order-1,-180,-25,360,50,c=>brushes(c).oval(0,0,146,18,'#6335252b'),1);
+ const profile=actor.proportions?.posture==='upright'?actor.proportions:null;
+ if(profile)anchors.chin=group(body);
  let active;
  function pose(a,t,beat,u=0,lip){
    const action=a.action??'idle',mood=a.mood??'smile',moving=['walk','run'].includes(action);
@@ -293,16 +323,26 @@ export function celAnimal(parent,art,order,actor,{lipSync=false}={}){
    const dir=a.flip||a.facing===-1?-1:1,scale=a.scale??1;
    root.position.set(lerp(a.x,a.toX??a.x,u),lerp(a.y,a.toY??a.y,u),0);
    root.scale.set(dir*scale,scale,1);
-   const step=moving?[0,1,0,-1][(cadence%4+4)%4]:0;
+   const step=profile?stepForPose(a,beat):moving?[0,1,0,-1][(cadence%4+4)%4]:0;
    shadow.visible=a.shadow??!(fly||swim||actor.kind==='bee');
    body.position.y=action==='hop'?-68*Math.abs(Math.sin(phase)):moving?-4*(1-Math.cos((t+(actor.delay??0))*Math.PI*10)):
      swim||fly?Math.sin(phase)*6:action==='dance'?-15*Math.abs(Math.sin(phase)):0;
    body.rotation.z=(a.tilt??0)+(action==='dance'?.105*Math.sin(phase):0);
+   let nod;
+   if(profile){
+     if(moving||action==='dance')body.position.y=0;
+     nod=0;
+     if(!fly&&!swim&&action!=='hop'){
+       nod=Math.round(clamp(body.rotation.z,-.24,.24)*16)/16;
+       body.rotation.z=0;
+     }
+   }
    const shape=lip??a.mouth??(lipSync?'rest':undefined);
    const vocal=({smile:0,rest:0,frown:0,o:.5,open:.53,wide:1})[shape]??
      a.vocal??(action==='sing'&&beat%1<.41?1:0);
    const s={
-     kind:actor.kind,fur:actor.fur,iris:actor.iris,nose:actor.nose,
+     nod,tuck:profile?Math.round(6*clamp(a.tuck??0,0,1))/6:undefined,
+     share:profile?.headShare,kind:actor.kind,fur:actor.fur,iris:actor.iris,nose:actor.nose,
      face:['front','threeQuarter','profile'].indexOf(a.view??actor.view??'threeQuarter'),
      swim,fly,sleep:action==='sleep'||mood==='sleep',eat:action==='eat',yawn:action==='yawn',
      look:Math.round(clamp(dir*(a.lookX??0),-1,1)),down:Math.round(clamp(a.lookY??0,-1,1)),
@@ -326,5 +366,5 @@ export function celAnimal(parent,art,order,actor,{lipSync=false}={}){
    const {x,y}=parent.worldToLocal(anchors[name].getWorldPosition(new Vector3()));
    return {x,y};
  }
- return {root,body,head:anchors.head,anchors,shadow,kind:actor.kind,height:360,pose,point};
+ return {root,body,head:anchors.head,anchors,shadow,kind:actor.kind,height:profile?400:360,proportions:profile,pose,point};
 }

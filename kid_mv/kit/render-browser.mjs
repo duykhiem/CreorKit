@@ -10,14 +10,14 @@
 // Flags: --gpu       use the real graphics card (Windows: Direct3D 11 through ANGLE; see PROMPT.md D.4)
 //        --headed    show a browser window (some GPU drivers only work with a window)
 // Env:   CHROME_PATH to use another Chromium/Chrome build; CREOR_GL_ARGS to replace the GPU flags.
-// Time is never read from a clock: frame f is drawn at t = f / 30, so every run gives the same frames.
+// Time is never read from a clock: frame f is drawn at t = f / TL.fps, so every run gives the same frames.
 import {castPacket} from './cast_assets.mjs';
 import {checkProject, checkSceneFile} from './preflight.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { once } from 'node:events';
-import { spawn } from 'node:child_process';
+import {encodeVideo,frameRange} from './video_pipe.mjs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
@@ -87,18 +87,8 @@ try {
       fs.writeFileSync(rest[i+1], await frameAt(t)); console.log('wrote', rest[i+1]);
     }
   } else {
-    const out = rest[0], NF = Math.ceil(TL.duration * TL.fps);
-    const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
-    const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(TL.fps), '-c:v', 'png', '-i', '-',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const t0 = Date.now();
-    for (let f = f0; f < f1; f++) {
-      if (!ff.stdin.write(await frameAt(f / TL.fps))) await once(ff.stdin, 'drain');
-      if ((f - f0) % 30 === 29) console.log(`${out}: ${f + 1 - f0}/${f1 - f0} frames, ${((Date.now() - t0) / (f + 1 - f0)).toFixed(0)} ms/frame`);
-    }
-    ff.stdin.end(); const [code] = await once(ff, 'close');
-    if (code !== 0) throw new Error('ffmpeg exited with ' + code);
-    console.log('wrote', out);
+    // Preserve the browser renderer's original medium / CRF 18 preset.
+    await encodeVideo({tl:{...TL,delivery:'master'},argv,...frameRange(TL,rest),frame:frameAt,format:'png'});
   }
 } finally {
   await browser.close(); server.close();

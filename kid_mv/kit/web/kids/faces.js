@@ -12,10 +12,11 @@ export function build({TL,canvas,assets}){
   cam.position.z=500;
   const root=new Group(),art=painter(canvas);
   root.scale.y=-1;
-  const rows=Object.entries(TL.cast).map(([id,actor],i)=>{
+  const rows=Object.entries(TL.cast).map(([id,spec],i)=>{
+    const actor={...spec,proportions:TL.proportions?.[id]};
     const pet=animalKinds.includes(actor.kind);
     const make=pet?(actor.style==='rig'?animal:celAnimal):character;
-    const scale=pet?.56:.42;
+    const scale=pet?Math.min(.56,230/(400*(assets?.get(id)?.character.scale??1))):.42;
     const rigs=views.map((view,j)=>{
       const rig=assetRig(assets,id,actor,root,art,30*i)??make(root,art,30*i,{...actor,delay:0});
       const look=rig.assetId?{view:'front',lookX:[0,.8,-.8][j]}:{view};

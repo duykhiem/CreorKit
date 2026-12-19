@@ -103,7 +103,7 @@ sh ../../kid_mv/kit/build.sh picture.mp4
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -show_entries format=duration picture.mp4
 ```
 
-Nếu FFmpeg không ở PATH, đặt biến môi trường FFMPEG trỏ thẳng đến tệp chạy. Trong Git Bash dùng đường dẫn dạng `C:/.../ffmpeg.exe`. Có thể đặt PYTHON trỏ tới python.exe để bỏ qua alias Windows Store. Với PowerShell, sau khi đã tạo timeline và duyệt hình có thể chạy trực tiếp `node ../../kid_mv/kit/render.mjs video picture.mp4` để dựng một tiến trình.
+Nếu FFmpeg không ở PATH, bộ dựng Node tìm trong môi trường `.venv-music` của engine. Có thể đặt `FFMPEG` trỏ thẳng đến tệp chạy. Trong Git Bash dùng đường dẫn dạng `C:/.../ffmpeg.exe`. Có thể đặt PYTHON trỏ tới python.exe để bỏ qua alias Windows Store. Với PowerShell, sau khi đã tạo timeline và duyệt hình có thể chạy trực tiếp `node ../../kid_mv/kit/render.mjs video picture.mp4`. Xem [GPU, CPU và đo tốc độ](kids-playback.md#thiết-bị-và-dựng-song-song).
 
 Giao picture.mp4 không âm thanh và markers.tsv (nhãn Audacity, giây bắt đầu, giây kết thúc, nội dung). Ghép đúng bản nhạc từ khung 0. Kiểm tra số khung bằng ceil(duration × fps), độ lệch cuối dưới một khung, nhịp gõ ở đầu, giữa, cuối và các điểm chuyển cảnh. Ghi rõ đã nghe hay chưa, mốc nào đặt tay hoặc ước lượng. Không tự công bố.
 

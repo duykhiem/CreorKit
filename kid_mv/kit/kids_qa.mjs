@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import * as Kids from './web/kids/index.js';
 import {random} from './web/kids/paint.js';
 import {reviewMouth} from './review_mouth.mjs';
+import {reviewProportions} from './review_proportions.mjs';
+import {depthFactor,groundAt} from './web/kids/perspective.js';
 
 const usage = `From a trusted kid_mv project in videos/<slug> after music_timeline.py:
   node ../../kid_mv/kit/kids_qa.mjs [--strict]   write kids-qa.json, fail on warnings with --strict
@@ -197,7 +199,19 @@ export function audit(tl,stage) {
     for(const j of [f-1,f,f+1]) if(j>=0 && j<=last) samples.add(j);
   }
   const events=tl.story?.events??[];
+  const projection=tl.perspective;
+  const sizes=projection?.actors??{};
+  const factor=(id,t)=>sizes[id]?.ground?depthFactor(projection,groundAt(sizes[id].ground,t)):1;
+  for(const spec of Object.values(sizes)){
+    const keys=spec.ground??[];
+    for(let i=0;i<keys.length;i++){
+      mark(keys[i][0]);
+      if(i)mark((keys[i-1][0]+keys[i][0])/2);
+    }
+  }
+  const sizeIssues=new Set();
   const safety=safetyAudit(tl,stage,mark,samples,at,warnings);
+  const anatomy=reviewProportions(tl,stage);
   if(tl.lipSyncReport?.policy==='sources'){
     for(const line of tl.lyrics??[]) for(const word of line.words??[line]) {
       mark(word.start); mark((word.start+word.end)/2); mark(word.end);
@@ -242,6 +256,30 @@ export function audit(tl,stage) {
     const t=f/fps, row={frame:f,...snapshot(stage,t)}, prev=rows.at(-1);
     const warn=(issue,extra={})=>warnings.push({frame:f,t:row.t,issue,...extra});
     safety?.observe(row,t);
+    anatomy.observe(row,warn);
+    // Measure actual ink after custom poses. Remove camera zoom and perspective
+    // before comparing adult and child, even on different ground planes.
+    if(projection){
+      const heights=new Map();
+      for(const [actor,spec] of Object.entries(sizes)){
+        const box=row.actors[actor];
+        if(!box||Math.abs(box.x-.5)>.5+box.w/2||Math.abs(box.y-.5)>.5+box.h/2)continue;
+        const height=box.h*900/row.camera[2]/factor(actor,t);
+        heights.set(actor,height);
+        if(Math.abs(height/spec.height-1)>.24&&!sizeIssues.has(actor)){
+          warn('perspective-height',{actor,actual:round(height),expected:spec.height});
+          sizeIssues.add(actor);
+        }
+      }
+      for(const {adult,child} of projection.pairs){
+        const ratio=heights.get(adult)/heights.get(child);
+        const key=adult+'/'+child;
+        if(ratio<1.4&&!sizeIssues.has(key)){
+          warn('perspective-family',{adult,child,ratio:round(ratio)});
+          sizeIssues.add(key);
+        }
+      }
+    }
     reviewMouth(tl,stage,t,warn);
     for(const {actor,line,word,manualOverride} of vocals.get(f)??[]){
       const box=row.actors[actor], lip=stage.cast.get(actor)?.lip;
@@ -274,8 +312,8 @@ export function audit(tl,stage) {
       else if(e.detail){
         if(Math.abs(box.h-e.detail.ratio)>.3)warn('detail-height',{event:e.id,actual:box.h,requested:e.detail.ratio});
       }
-      else if(Math.abs(box.h-e.height)>.15)
-        warn('height',{event:e.id,actual:box.h,requested:e.height});
+      else if(Math.abs(box.h-e.height*factor(e.actor,t))>.15)
+        warn('height',{event:e.id,actual:box.h,requested:round(e.height*factor(e.actor,t))});
     }
     rows.push(row);
   }
@@ -292,7 +330,7 @@ export function audit(tl,stage) {
     delete row.signature;
   }
   return {fps,duration:tl.duration,sampleCount:rows.length,vocalFrames:vocals.size,
-    ...(safety?{safety:safety.finish()}:{}),warnings,contacts,samples:rows};
+    ...(safety?{safety:safety.finish()}:{}),proportions:anatomy.summary,warnings,contacts,samples:rows};
 }
 
 export async function main(args) {

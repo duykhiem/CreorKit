@@ -174,6 +174,11 @@ def build_timeline(song, *, direction=None):
         if not previous < start < duration:
             raise ValueError(f"shots[{i}].start must increase and be below duration")
         previous = start
+    if __package__:
+        from .director_proportions import profiles
+    else:
+        from director_proportions import profiles
+    tl["proportions"] = profiles(tl)
     return tl
 
 

@@ -4,6 +4,8 @@ Trong thư mục bài đã bật `"director": true` ở `song.json` và có `dir
 
 ## Đọc kết quả
 
+Đối chiếu [tỉ lệ đầu, thân và chân](acting.md#tỉ-lệ-đầu-thân-và-chân) trong storyboard với `proportions` của `kids-qa.json`. QA đo từ mốc đỉnh, cằm và hai bàn chân trong hệ tọa độ nhân vật ở các khung lấy mẫu. Lỗi `body-*` chặn dựng video khi mẫu đứng thiếu mốc, tỉ lệ lệch, chân trụ sai, hai chân đặt quá gần, quá xa hoặc chênh cao lúc nghỉ. Dáng tự nhiên và tài sản `auto` thiếu cấu trúc tương thích không có số đo. Xem trực tiếp dáng, đường viền, tiếp xúc với nền và hiện tượng trượt chân khi đi.
+
 Đọc [quy trình an toàn](../safety.md) trước khi duyệt. Với `safetyReview`, so khớp `safety.actors` trong kids-qa.json với số vai thực tế ở từng đoạn, đặc biệt vai phụ và người chăm sóc. Xem ảnh thật ngay cả khi kiểm tra tự động đạt. Dùng `--strict` sau khi biên tập. Đối chiếu cả các âm thanh phải giữ im lặng trên các vai theo [quy tắc nguồn âm](../kids-lyrics.md).
 
 Với nhóm `families`, `family-palette` báo thiếu màu chung, `family-color` báo màu riêng khác bảng chung, `family-profile` báo thiếu thông tin vai và `family-contrast` nhắc khi cả nhóm có cùng mô tả tạo hình hoặc tính cách. Đối chiếu với tuổi, diễn xuất và lời. Xem trực tiếp khung có các vai cạnh nhau để kiểm chứng màu và tỉ lệ, kể cả khi báo cáo trống.

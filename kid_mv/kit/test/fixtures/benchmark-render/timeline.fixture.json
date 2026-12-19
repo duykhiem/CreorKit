@@ -1,0 +1,34 @@
+{
+  "mode": "kid_mv",
+  "channel": "CreorKit test",
+  "w": 1920, "h": 1080, "fps": 60, "duration": 4,
+  "delivery": "playback", "grain": false,
+  "beats": [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], "bpm": 120,
+  "lyrics": [],
+  "cast": {
+    "fox": {"kind": "fox", "outfit": "stripes"},
+    "rabbit": {"kind": "rabbit", "delay": 0.6},
+    "cat": {"kind": "cat", "posture": "upright"}
+  },
+  "proportions": {
+    "fox": {"posture": "upright", "headShare": 0.51},
+    "rabbit": {"posture": "upright", "headShare": 0.51},
+    "cat": {"posture": "upright", "headShare": 0.54}
+  },
+  "shots": [
+    {"start": 0, "set": "orchard", "toCamera": [790,445,1.08],
+      "actors": {
+        "fox": {"x": 385, "y": 710, "action": "wave", "view": "threeQuarter"},
+        "rabbit": {"x": 1330, "toX": 1140, "y": 716, "action": "walk", "view": "profile", "flip": true},
+        "cat": {"x": 766, "y": 730, "action": "paw", "effort": 0.55}
+      }
+    },
+    {"start": 2, "set": "orchard", "camera": [790,445,1.08], "toCamera": [800,450,1],
+      "actors": {
+        "fox": {"x": 385, "y": 710, "action": "dance"},
+        "rabbit": {"x": 1140, "y": 716, "action": "clap", "flip": true},
+        "cat": {"x": 766, "y": 730, "action": "dance", "view": "front"}
+      }
+    }
+  ]
+}

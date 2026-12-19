@@ -33,10 +33,16 @@ export function build({THREE, TL}) {
 """
 
 
-@unittest.skipUnless(av and FFMPEG and shutil.which('node') and (KIT/'node_modules/gl').exists(),
+@unittest.skipUnless(av and FFMPEG and shutil.which('node') and (KIT/'node_modules/@napi-rs/canvas').exists(),
                      'Requires the Node renderer, FFmpeg and PyAV')
 class PlaybackTest(unittest.TestCase):
     def test_each_source_frame_is_drawn_including_between_30_hz_samples(self):
+        self.check_render([])
+
+    def test_cpu_parallel_chunks_keep_absolute_source_times(self):
+        self.check_render(['--cpu', '--jobs=2'])
+
+    def check_render(self, flags):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root/'scene.js').write_text(SCENE, encoding='utf8')
@@ -44,7 +50,7 @@ class PlaybackTest(unittest.TestCase):
                       grain=False, delivery='playback')
             (root/'timeline.json').write_text(json.dumps(tl), encoding='utf8')
             path = root/'out.mp4'
-            subprocess.run(['node', str(KIT/'render.mjs'), 'video', path.name, '5', '28'],
+            subprocess.run(['node', str(KIT/'render.mjs'), 'video', path.name, '5', '28', *flags],
                            cwd=root, env={**os.environ, 'FFMPEG': FFMPEG}, check=True)
             data = path.read_bytes()
             self.assertLess(data.index(b'moov'), data.index(b'mdat'))

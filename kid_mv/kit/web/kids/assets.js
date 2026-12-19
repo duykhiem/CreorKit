@@ -1,5 +1,6 @@
 import {MathUtils,Vector3} from 'three';
 import {brushes,group} from './paint.js';
+import {standingLayers,standingParts} from './standing.js';
 
 export async function openCast(tl,packet) {
   const assets=new Map();
@@ -41,13 +42,19 @@ export function assetRig(assets,id,actor,parent,art,order) {
   for(const [name,[index,x,y]] of Object.entries(c.anchors)){
     anchors[name]=group(layers[index].parent,x,y);
   }
+  const profile=actor.proportions;
+  const parts=['auto','upright'].includes(profile?.posture)?standingParts(layers,c.anchors):null;
+  if(!parts&&profile?.posture==='upright')
+    throw Error(id+' needs separate face, paws, tail, collar and torso layers for upright posture');
+  const standing=parts?standingLayers({parts,anchors,art,character:c,profile}):null;
   const point=name=>{
     if(!Object.hasOwn(anchors,name))throw Error('Unknown asset anchor '+name);
     const {x,y}=parent.worldToLocal(anchors[name].getWorldPosition(new Vector3()));
     return [x,y];
   };
   const rig={root,body,anchors,head:anchors.head,shadow,point,kind:actor.kind,
-    assetId:actor.assetId,height:360*c.scale,pose};
+    assetId:actor.assetId,height:standing?.height??360*c.scale,pose,
+    proportions:standing?profile:null};
   function pose(a,t,beat,u=0,lip){
     const dir=a.flip||a.facing===-1?-1:1,k=(a.scale??1)*c.scale;
     root.scale.set(k*dir,k,1);
@@ -57,15 +64,17 @@ export function assetRig(assets,id,actor,parent,art,order) {
     const bounce={dance:15,hop:62,walk:7,run:12}[a.action]??0;
     const wave=Math.sin(beat*Math.PI);
     body.position.y=fly?6*wave:-bounce*Math.abs(wave);
+    if(standing&&['walk','run','dance'].includes(a.action))body.position.y=0;
     const mood=a.action==='sleep'||a.mood==='sleep'?'sleep':a.mood==='worried'?'sad':a.mood==='joy'?'laugh':'ok';
     const mouth=lip??a.mouth??'rest';
     rig.lip=mouth;
     const shape=mouth==='frown'?'sad':mouth==='smile'?'rest':mouth;
-    const reach=a.action==='paw'?1.35*(a.effort??Math.sin(Math.PI*u)):0;
+    const reach=a.action==='paw'?(a.effort??Math.sin(Math.PI*u)):0;
     const swing=bounce?.36*wave:0;
     const gaze=MathUtils.clamp(a.lookX==null?(a.view==='profile'?1:a.view==='threeQuarter'?.55:0):dir*a.lookX,-1,1);
     draw(t,0,0,1,(a.tilt??0)+(a.action==='dance'?.09*wave:0),gaze,
-      MathUtils.clamp(a.lookY??0,-1,1),mood,shape,[swing,reach-swing],actor.delay??0);
+      MathUtils.clamp(a.lookY??0,-1,1),mood,shape,[swing,1.35*reach-swing],actor.delay??0);
+    standing?.update(a,beat,reach);
   }
   return rig;
 }

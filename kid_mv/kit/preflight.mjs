@@ -24,11 +24,12 @@ export function checkProject(tl,root,mode){
     if(!fs.existsSync(p)||createHash('sha256').update(fs.readFileSync(p)).digest('hex')!==tl.reviewInputs?.[file])stale();
   }
 }
-const needsAudit=tl=>tl.safetyReview||tl.direction?.safety||tl.lipSyncReport?.policy==='sources';
+const needsAudit=tl=>tl.safetyReview||tl.direction?.safety||tl.lipSyncReport?.policy==='sources'||
+  Object.values(tl.proportions??{}).some(p=>['upright','auto'].includes(p.posture));
 export async function checkStage(tl,stage){
   if(!needsAudit(tl))return;
   const {audit}=await import('./kids_qa.mjs');
-  const findings=audit(tl,stage).warnings.filter(row=>/^(safety-|voice-|vocal-|mouth-|unexpected-mouth|singer-)/.test(row.issue));
+  const findings=audit(tl,stage).warnings.filter(row=>/^(body-|safety-|voice-|vocal-|mouth-|unexpected-mouth|singer-)/.test(row.issue));
   if(findings.length)throw Error('Fix runtime QA issues before video: '+JSON.stringify(findings.slice(0,4)));
   stage.update(0);
 }

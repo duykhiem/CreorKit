@@ -15,6 +15,11 @@ export function character(parent,art,order,actor) {
   const hair=actor.hair || '#49303b';
   const ink=actor.ink || '#513039', cream='#fff5db', dark='#382733';
   const root=group(parent), body=group(root,0,-93), head=group(body,0,-206);
+  const profile=actor.proportions?.posture==='upright'?actor.proportions:null;
+  // Measure the skull without hair, ears and hats. The chin stays at the
+  // collar while the entire face, including every view and socket, scales.
+  const skullScale=profile?202*profile.headShare/(228*(1-profile.headShare)):1;
+  head.scale.set(skullScale,skullScale,1);
   const paint=(node,z,x,y,w,h,fn)=>art(node,order+z,x,y,w,h,c=>fn(brushes(c,ink,3.6),c));
   const shadow=paint(root,-1,-120,-19,240,38,({oval})=>oval(0,0,116,17,'#633d352f'));
   const tail=group(body,-52,-19);
@@ -28,6 +33,24 @@ export function character(parent,art,order,actor) {
   for(const s of [-1,1]){
     const leg=group(root,s*37,-102);
     paint(leg,1,-39,-20,85,129,({oval,path})=>{
+      if(profile){
+        // The calf flows into the ankle and a planted, gently turned toe.
+        const mirror=pts=>pts.map(row=>row.map((v,i)=>i%2?v:v*s));
+        if(kid){
+          path(mirror([[-22,-6],[-26,18,-17,45,-18,70],[18,71],[17,33,26,13,21,-6],[]]),fur,ink);
+          path(mirror([[-19,43],[-6,47,7,47,20,43],[18,77],[-19,77],[]]),cream,ink);
+          path(mirror([[-21,64],[-2,72,8,57,22,64],[35,68,40,79,35,92],
+            [30,102,-12,101,-23,96],[-31,90,-27,70,-21,64],[]]),'#ed7652',ink);
+          path(mirror([[-27,85],[-4,89,14,89,36,84],[40,98,32,100,6,100],
+            [-16,100,-31,101,-27,85],[]]),'#ffe0a1',ink);
+          path(mirror([[3,71],[12,70,19,74]]),null,cream,3);
+        }else{
+          path(mirror([[-23,-5],[-30,26,-18,51,-24,77],[-31,98,-17,100,2,100],
+            [26,100,39,98,36,83],[35,74,25,69,23,63],[19,48,31,20,24,-5],[]]),fur,ink);
+          for(const x of [8,21])path(mirror([[x,98],[x-1,92,x-3,89]]),null,'#bc826c',2);
+        }
+        return;
+      }
       path([[-21,0],[-19,82],[22,82],[20,0]],fur,ink);
       if(kid) path([[-21,48],[-22,78],[23,78],[21,48],[]],cream,ink);
       oval(4*s,81,33,20,kid?'#ea7752':cream,ink);
@@ -91,6 +114,7 @@ export function character(parent,art,order,actor) {
   const selectView=drawViews(head,paint,actor,{fur,ink,hair,cream,dark,coat});
   anchors.mouth=group(head,0,49);
   anchors.crown=group(head,0,-130);
+  anchors.chin=group(head,0,98);
   for(const s of [-1,1]){
     const eye=group(head,61*s,1);
     paint(eye,9,-24,-34,48,68,({oval})=>{
@@ -117,7 +141,7 @@ export function character(parent,art,order,actor) {
       oval(0,61,w*.53,7,'#ff9385');
     }
   }));
-  return {root,body,head,arms,legs,ears,eyes,tail,anchors,brows,lids,pose(a,t,beat,progress,lip,stride=0) {
+  return {root,body,head,arms,legs,ears,eyes,tail,anchors,brows,lids,proportions:profile,pose(a,t,beat,progress,lip,stride=0) {
     const phase=beat*Math.PI, pulse=(1+Math.cos(2*phase))*.5, swing=Math.sin(phase);
     const action=a.action||'idle', mood=a.mood||'smile';
     const walking=action==='walk', dancing=action==='dance', hopping=action==='hop';
@@ -136,7 +160,7 @@ export function character(parent,art,order,actor) {
     body.rotation.z=(dancing?.16:walking?.07:.024)*swing;
     tail.rotation.z=.24*Math.sin(phase-.4);
     head.rotation.z=(a.tilt??0)+(action==='listen'?.23:.05)*Math.sin(phase-.28);
-    head.position.y=-206+(action==='sing'?6:2)*pulse;
+    head.position.y=-206+98*(1-skullScale)+(action==='sing'?6:2)*pulse;
     const closed=mood==='joy'||mood==='sleep'||(t+(actor.delay??0))%3.7>3.56;
     for(let i=0;i<2;i++){
       const s=i*2-1;
