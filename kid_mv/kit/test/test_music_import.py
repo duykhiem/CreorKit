@@ -17,23 +17,36 @@ class SongImportTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        (self.root / "tools").mkdir()
-        shutil.copy(ROOT / "tools/new_video.py", self.root / "tools")
-        shutil.copytree(ROOT / "examples/kids-mv", self.root / "examples/kids-mv")
+        engine = self.root / "kid_mv"
+        (engine / "tools").mkdir(parents=True)
+        shutil.copy(ROOT / "tools/new_video.py", engine / "tools")
+        shutil.copytree(ROOT / "examples/kids-mv", engine / "examples/kids-mv")
         self.audio = self.root / "Bài hát.wav"
         self.lyrics = self.root / "Lời gốc.txt"
         self.lyrics.write_bytes("[Verse]\nBé vui\n[Chorus]\nLa la\nLa la".encode("utf-8-sig"))
         self.project = self.root / "videos" / "song"
 
     def create(self, *extra):
-        return subprocess.run([sys.executable, "tools/new_video.py", "song",
-                               "--mode", "kids_mv", "--channel", "TEST",
+        return subprocess.run([sys.executable, "kid_mv/tools/new_video.py", "song",
+                               "--channel", "TEST",
                                "--audio", self.audio, "--lyrics", self.lyrics, *extra],
                               cwd=self.root, capture_output=True)
+
+    def test_rejects_other_engine_before_writing(self):
+        self.audio.write_bytes(b"test input")
+        self.project.mkdir(parents=True)
+        for marker in ("script.json", "creorkit.json"):
+            with self.subTest(marker=marker):
+                path = self.project / marker
+                path.write_text('{"engine":"explainer_3d"}', encoding="utf8")
+                self.assertNotEqual(self.create("--force").returncode, 0)
+                self.assertEqual(list(self.project.iterdir()), [path])
+                path.unlink()
 
     def test_original_files_and_existing_project(self):
         self.audio.write_bytes(b"test input")
         self.create().check_returncode()
+        self.assertEqual(json.loads((self.project / "creorkit.json").read_text("utf8"))["engine"], "kid_mv")
         song = json.loads((self.project / "song.json").read_text(encoding="utf-8"))
         self.assertFalse({"duration", "bpm", "beats", "offset"} & song.keys())
         self.assertEqual(song["lyrics"], [])

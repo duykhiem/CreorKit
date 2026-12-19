@@ -1,7 +1,7 @@
 // The positive QA check asks whether designated speakers open their mouths.
 // Check the inverse too, independently of scene overrides and stale cues.
 const open=new Set(['wide','open','o']);
-const oral=new Set(['dialogue','animal_call','vocal_effort']);
+const oral=new Set(['character_song','dialogue','animal_call','vocal_effort']);
 
 export function reviewMouth(tl,stage,t,warn) {
   if(tl.lipSyncReport?.policy!=='sources') return;

@@ -7,7 +7,7 @@
 Từ gốc CreorKit, chạy lệnh sau với thông tin đã xác nhận.
 
 ```sh
-python tools/new_video.py thien-nhien --mode lemo-opuscar --channel "Tên kênh" --brief "Kể chuyện mùa xuân bằng đồ họa giấy"
+python lemo-opuscar/adapter.py thien-nhien --channel "Tên kênh" --brief "Kể chuyện mùa xuân bằng đồ họa giấy"
 ```
 
 Lệnh tạo `videos/thien-nhien/creorkit.json` nhận diện engine và `brief.json` chứa tên kênh, tên dự án và mô tả. Dự án đã có sẽ được giữ nguyên. Không cần Claude, không truy cập mạng. Chạy `python lemo-opuscar/adapter.py --help` để xem lựa chọn.

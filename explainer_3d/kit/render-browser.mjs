@@ -20,12 +20,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const KIT = path.dirname(fileURLToPath(import.meta.url));
+import {readTimeline} from './project.mjs';
 const ROOT = process.cwd();
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter(a => a.startsWith('--')));
 const [mode, ...rest] = argv.filter(a => !a.startsWith('--'));
 if (!['check', 'still', 'video'].includes(mode)) { console.error('usage: node ../../explainer_3d/kit/render.mjs check | still <t> <out.png> | video <out.mp4> [F0 F1] [--gpu] [--headed]'); process.exit(2); }
 
+const TL = readTimeline(ROOT);
 // ---------------- tiny static server: /kit/... from the kit folder, everything else from the video folder
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
                '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png' };
@@ -52,7 +54,6 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: glArgs,
 });
-const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
 const page = await browser.newPage({ viewport: { width: TL.w, height: TL.h }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.error('page error:', e.message));
 page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });

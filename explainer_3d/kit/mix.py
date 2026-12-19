@@ -2,8 +2,8 @@
 # Spec: PROMPT.md part 7. Everything is synthesized here: no copyrighted music or sample packs.
 # SFX are placed automatically from script.json "onscreen" items and "device" codes, plus any explicit
 #   "sfx": [{"type": "ding|pop|whoosh|tick|thud|scratch", "at": seconds after line start}]
-# Usage (in the video's folder, after ../../kit/timeline.py and the voice files voice/<id>.wav):
-#   python3 ../../kit/mix.py   (pip install numpy soundfile soxr)
+# Usage (in the video's folder, after ../../explainer_3d/kit/timeline.py and the voice files voice/<id>.wav):
+#   python3 ../../explainer_3d/kit/mix.py   (pip install numpy soundfile soxr)
 import json, os, sys, numpy as np, soundfile as sf, soxr
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 SR = 48000; TL = json.load(open('timeline.json', encoding='utf-8')); D = TL['duration']; N = int(D*SR)+SR

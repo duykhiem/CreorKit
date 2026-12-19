@@ -1,5 +1,5 @@
 # Creor Studio: narration with VieNeu-TTS v3 Turbo, preset voice "Hải Đăng" (male, northern), ONNX on CPU.
-# Usage (in videos/<slug>/): python3 ../../kit/tts_vieneu.py script.json voice [L03 L07 ...]
+# Usage (in videos/<slug>/): python3 ../../explainer_3d/kit/tts_vieneu.py script.json voice [L03 L07 ...]
 #   Writes voice/<id>.wav (48 kHz, silence trimmed) and voice/dur.json. With ids, only those lines are re-read.
 # Model folders: VIENEU_ONNX and MOSS_CODEC, default <engine>/assets/local/voice/vieneu/onnx_update and <engine>/assets/local/voice/moss_codec.
 # Get them with: python3 explainer_3d/tools/setup_voice.py   (PROMPT.md D.4). They are real folders, not HF-cache symlinks,

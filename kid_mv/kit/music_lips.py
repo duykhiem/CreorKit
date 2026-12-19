@@ -49,6 +49,18 @@ def _shape(letters):
     return "open"
 
 
+def _sung_glide(letters):
+    """Two distinct vowel drawings for sustained Vietnamese glides."""
+    if letters.endswith(("eo", "êu")):
+        return "open", "o"
+    if letters.endswith(("ao", "au", "âu")):
+        return "wide", "o"
+    if letters.endswith(("oi", "ôi", "ui")):
+        return "o", "open"
+    if letters.endswith(("ai", "ay", "ây")):
+        return "wide", "open"
+
+
 def _poses(note, fps, gap, next_text=""):
     """Leave a real closure between adjacent syllables, even on held vowels."""
     start, end, shape = note["start"], note["end"], note["shape"]
@@ -70,7 +82,13 @@ def _poses(note, fps, gap, next_text=""):
         opened = start + min(.033, .13*span)
         yield start, opened, "rest"
         start = opened
-    if shape == "wide" and close-start >= max(.11, 4*frame):
+    glide = (_sung_glide(letters) if note.get("source") == "character_song"
+             and not note.get("fixedShape") else None)
+    if glide and close-start >= max(.18, 6*frame):
+        pivot = close - min(.12, (close-start)*.35)
+        yield start, pivot, glide[0]
+        yield pivot, close, glide[1]
+    elif shape == "wide" and close-start >= max(.11, 4*frame):
         ramp = min(.032, (close-start)*.2)
         yield start, start+ramp, "open"
         yield start+ramp, close-ramp, "wide"
@@ -148,7 +166,7 @@ def _legacy_notes(tl, events):
                        event=beat.get("id"), source=source, shape=_shape(letters))
 
 
-_ORAL = {"dialogue", "animal_call", "vocal_effort"}
+_ORAL = {"character_song", "dialogue", "animal_call", "vocal_effort"}
 _OPEN = {"open", "wide", "o"}
 
 
@@ -167,7 +185,8 @@ def _source_notes(tl, events, report):
             raise ValueError("voiceEvents must be an array")
         voices.extend(group)
     report["sourceReview"] = pending = []
-    classified = set()
+    classified = defaultdict(set)
+    background = set()
     starts = [e["start"] for e in events or ()]
     for i, entry in enumerate(voices, 1):
         tag = f"voiceEvents[{i-1}]"
@@ -191,7 +210,9 @@ def _source_notes(tl, events, report):
             expected = parts[0][1]["text"] if "word" in entry else row["text"]
             if entry.get("text", expected) != expected:
                 raise ValueError(f"{tag}.text no longer matches lyrics")
-            classified.add(line)
+            classified[line].update(j for j, _ in parts)
+            if kind == "song":
+                background.add(line)
         else:
             if "word" in entry:
                 raise ValueError(f"{tag}.word needs a lyric line")
@@ -243,8 +264,20 @@ def _source_notes(tl, events, report):
             default = _shape(letters) if line else ("o" if kind == "animal_call" else "open")
             yield dict(actor=actor, start=a, end=b, text=text, confidence=confidence,
                        line=line or 0, word=j, event=beat.get("id"), source=kind,
-                       shape=entry.get("shape", default), voiceIndex=i-1)
-    report["unassignedLines"] = sorted(set(range(1, len(rows)+1))-classified)
+                       shape=entry.get("shape", default), voiceIndex=i-1,
+                       **({"fixedShape": True} if kind == "character_song" and "shape" in entry else {}))
+    report["backgroundSongLines"] = sorted(background)
+    report["unassignedLines"] = sorted(set(range(1, len(rows)+1))-classified.keys())
+    # A single word assignment must not hide a missing reply on the same line.
+    report["unassignedWords"] = [
+        dict(line=i, word=j) for i in sorted(classified)
+        for j, word in enumerate(_words(rows[i-1]), 1)
+        if j not in classified[i] and _letters(word["text"])
+    ]
+
+
+def _needs_review(report):
+    return report["unassignedLines"] or report["unassignedWords"] or report["sourceReview"]
 
 
 def _protect(tl, cues):
@@ -277,6 +310,11 @@ def assign(tl, events, manual_cues=()):
     report["policy"] = mode
     if mode == "sources":
         notes = sorted(_source_notes(tl, events, report), key=lambda n:n["start"])
+        singing = defaultdict(set)
+        for note in notes:
+            if note["source"] == "character_song" and note["line"]:
+                singing[note["actor"]].add(note["line"])
+        report["singingLines"] = {actor: sorted(lines) for actor, lines in singing.items()}
     else:
         notes = list(_legacy_notes(tl, events))
     following = {}
@@ -298,9 +336,9 @@ def assign(tl, events, manual_cues=()):
             ):
                 raise ValueError("Open mouthCues require a confirmed visible mouth source in voiceEvents")
     warning = None
-    if mode == "sources" and (report["unassignedLines"] or report["sourceReview"]):
-        warning = ("Unassigned lyrics and pending sounds stay silent. Listen for speech, calls and vocal "
-                   "efforts. Confirm emitter, origin and visibility in voiceEvents. See lip-sync.json.")
+    if mode == "sources" and _needs_review(report):
+        warning = ("Unassigned lyrics and pending sounds stay silent. Check character singing, speech, "
+                   "calls and vocal efforts. Confirm emitter, origin and visibility in voiceEvents. See lip-sync.json.")
     elif not notes and not result and mode == "legacy":
         warning = ("Lip sync has no audible role assigned. Check vocal, sleep and beat coverage."
                    if tl.get("lyrics") else "Lip sync has no lyrics or manual mouth cues.")
@@ -340,10 +378,19 @@ def assign(tl, events, manual_cues=()):
 def review(tl, events):
     """Report a missing performance once per actor and lyric line."""
     report = tl.get("lipSyncReport", {})
-    if report.get("policy") == "sources" and (report["unassignedLines"] or report["sourceReview"]):
-        yield dict(code="review-voice-sources", severity="info",
-                   message="Nghe thoại, tiếng kêu và hiệu ứng trùng lời. Khai báo voiceEvents cho đúng "
-                           "nhân vật. Phần chưa phân loại và lời hát giữ miệng nghỉ.")
+    if report.get("policy") == "sources":
+        if _needs_review(report):
+            yield dict(code="review-voice-sources", severity="info",
+                       message="Nghe từng lượt hát, thoại và tiếng kêu. Gán character_song cho vai hát "
+                               "trên hình. Kiểm tra cả unassignedWords khi đổi vai giữa câu.")
+        # A single background interjection inside dialogue is common. Flag
+        # whole sequences that might be a missed call-and-response instead.
+        if len(report["backgroundSongLines"]) >= 2 and not any(
+                n["source"] == "character_song" for n in tl["vocalEvents"]):
+            yield dict(code="check-background-song", severity="info",
+                       message="Tất cả lời gắn song đang giữ miệng nghỉ. Kiểm tra hát đối đáp, "
+                               "điệp khúc và lời tự xưng trước khi duyệt. Nếu nhân vật hát, "
+                               "đổi câu hoặc tiếng tương ứng sang character_song và xác nhận vai.")
     windows = defaultdict(list)
     for e in events:
         windows[e["actor"]].append((e["enter"], e["exit"]))

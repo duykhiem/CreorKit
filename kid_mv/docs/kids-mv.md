@@ -22,12 +22,12 @@ Nếu chỉ đang sửa kit, không hỏi tên kênh. Nếu đang làm video, th
 
 Với nhạc Suno và lời gốc, dùng [lệnh nhập cả hai tệp](kids-music.md#nhập-nhạc-suno-và-lời-gốc). Lệnh tạo mẫu không kèm tệp bên dưới dùng để xem ví dụ 16 giây.
 
-Cần Node 22+, Python 3.10+, FFmpeg có libx264 và Git Bash nếu chạy build.sh trên Windows. Cài gói Node một lần từ gốc repo bằng `npm ci --prefix kit`. Không cần tải Chromium, model giọng, dịch vụ trả phí hoặc gọi API Suno. Nếu bước cài hoặc tải bị chặn, dừng và báo lệnh cùng thông báo lỗi theo AGENTS.md.
+Cần Node 22+, Python 3.10+, FFmpeg có libx264 và Git Bash nếu chạy build.sh trên Windows. Cài gói Node một lần từ gốc repo bằng `npm ci --prefix kid_mv/kit`. Không cần tải Chromium, model giọng, dịch vụ trả phí hoặc gọi API Suno. Nếu bước cài hoặc tải bị chặn, dừng và báo lệnh cùng thông báo lỗi theo AGENTS.md.
 
 Từ gốc repo, thay tên kênh bằng tên đã xác nhận. Trên Windows có thể đổi `python` thành `py -3`.
 
 ```sh
-python kid_mv/tools/new_video.py mua-dau-he --mode kid_mv --channel "Tên kênh đã xác nhận"
+python kid_mv/tools/new_video.py mua-dau-he --channel "Tên kênh đã xác nhận"
 cd videos/mua-dau-he
 ```
 
@@ -58,7 +58,7 @@ Lệnh tạo bản sao [song.json](../examples/kids-mv/song.json) và [scene.js]
 | action | idle, walk, wave, dance, clap, hop, point, listen, sing. Với walk dùng toX, tránh bước quá dài và chia cảnh ở điểm dừng. Động tác sing mặc định mô phỏng theo phách. |
 | mood | smile, joy, surprise, worried, sleep. |
 | keys | Mốc at tính bằng giây **từ đầu cảnh**. Đổi action, mood, mouth tức thời. Nội suy lookX, lookY (−1 đến 1), tilt, leftArm, rightArm, leftElbow, rightElbow (radian). Đặt góc ban đầu nếu muốn nội suy ngay từ đầu. Trái và phải tính theo hình trước khi flip. |
-| voiceEvents | Gắn mốc nguồn âm theo [quy tắc khẩu hình](kids-lyrics.md). Không buộc diễn viên hát theo lời. |
+| voiceEvents | Gắn mốc nguồn âm theo [quy tắc khẩu hình](kids-lyrics.md). Gán `character_song` cho vai hát trên hình, `song` cho giọng nền. |
 | lyrics | Mảng ở gốc gồm start, end tuyệt đối và text, không chồng nhau. Dùng music.karaoke và words để nhấn từng tiếng. Đặt [] và bỏ nguồn lời tự động để tắt. |
 | callout | Trong cảnh, ví dụ `{"actor":"dot","text":"Bộp!"}`. Chữ nhấn đi theo đầu nhân vật. Chỉ dùng từ ngắn. |
 

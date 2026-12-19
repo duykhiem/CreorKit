@@ -5,14 +5,12 @@ node_modules/
 /kid_mv/assets/local/
 /explainer_3d/assets/local/
 /lemo-opuscar/assets/local/
-**/videos/*
 models/
 __pycache__/
 *.pyc
 
 # Videos made with the kit stay on your machine (media, voice, renders, per-topic scripts)
-videos/*
-!videos/README.md
+videos/
 
 # Local research, including notes and downloads
 references/

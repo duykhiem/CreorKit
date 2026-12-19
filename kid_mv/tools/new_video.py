@@ -2,30 +2,27 @@
 import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument('slug', help='tên thư mục, chữ thường không dấu, nối bằng gạch: vd. am-sieu-toc')
-base = Path(REPO)
-workspace = base.parent if (base.parent / 'tools/new_video.py').is_file() else base
 ap.add_argument('--channel', help='tên kênh, kid_mv chỉ dùng làm watermark')
 ap.add_argument('--audio', type=Path, help='kid_mv: WAV hoặc MP3 thành phẩm đi cùng --lyrics')
 ap.add_argument('--lyrics', type=Path, help='kid_mv: lời gốc TXT hoặc LRC UTF-8 đi cùng --audio')
 ap.add_argument('--force', action='store_true', help='ghi đè song.json và scene.js nếu đã có')
-ap.add_argument('--mode', choices=('kid_mv', 'kids_mv'), default='kid_mv')
 ap.add_argument('--director', action='store_true', help='Tạo hồ sơ đạo diễn cho Claude/Codex từ nhạc và lời')
 a = ap.parse_args()
 if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', a.slug): ap.error('Invalid slug')
-d = str(workspace / 'videos' / a.slug)
+d = REPO.parent / 'videos' / a.slug
 manifest = Path(d, 'creorkit.json')
 if manifest.exists() and json.loads(manifest.read_text(encoding='utf8')).get('engine') != 'kid_mv':
     ap.error('Thư mục đã thuộc một engine khác.')
 
 if a.director and not (a.audio and a.lyrics):
-    ap.error('--director cần --mode kid_mv, --audio và --lyrics')
+    ap.error('--director cần --audio và --lyrics')
 if a.director and Path(d, 'direction.json').exists():
     ap.error('Đã có direction.json. Chạy lại music_timeline.py trong dự án hoặc chọn slug mới.')
 if (a.audio or a.lyrics) and not (a.audio and a.lyrics):
-    ap.error('Dùng cùng --mode kid_mv --audio <WAV/MP3> --lyrics <TXT/LRC>')
+    ap.error('Dùng cùng --audio <WAV/MP3> và --lyrics <TXT/LRC>')
 if Path(d,'script.json').exists():
     ap.error('Đã có script.json, chọn slug mới.')
 if not (a.channel or '').strip():
@@ -90,5 +87,5 @@ if a.director:
         sys.exit(f'Đã giữ đầu vào. Sửa lỗi rồi chạy lại ../../kid_mv/kit/music_timeline.py trong videos/{a.slug}.')
     print(f'cd videos/{a.slug} và biên tập direction.json theo kid_mv/docs/director/README.md tại gốc repo')
     sys.exit(0)
-print(f'cd videos/{a.slug} và chỉnh song.json theo docs/kids-mv.md')
+print(f'cd videos/{a.slug} và chỉnh song.json theo kid_mv/docs/kids-mv.md tại gốc repo')
 sys.exit(0)

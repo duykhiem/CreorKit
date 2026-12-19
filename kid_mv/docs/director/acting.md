@@ -89,7 +89,7 @@ Ví dụ thử cho phương án “Chơi nhạc” trong [phần viết truyện
 - Chọn `enter` và `exit` cho khoảng có mặt, `start` và `end` cho lúc diễn. Trong `performances`, thời gian đường đi tính từ đầu bài, còn `pose.keys[].at` tính từ lúc vào. Nếu vào giây 1 và cần đổi dáng ở 2,5 thì đặt `at` bằng 1,5. Cập nhật cả đường máy và đường đi khi căn lại lời.
 - Tạo đoạn nhìn chung trước khi chuyển vai. Thử cỡ cao 20–35% khung lúc chuyển giao và 35–50% khi diễn động tác. Các mức này là gợi ý của kit. Đặt vị trí, tỉ lệ và [máy quay](../kids-world.md) thật, đo lại trong ảnh. Tránh lia mạnh cùng lúc đổi mặt và chạm vật. Giữ hướng chuyển động qua ranh giới câu.
 - Theo [hướng dẫn về chuyển động mắt](https://www.animationmentor.com/blog/tutorial-animate-blinks-eye-movement/), thử cho mắt đến đích trước đầu và thay đổi chớp mắt theo ý nghĩ. Với `cel`, dùng `aim` trỏ tới cùng đường đi của vật nếu có. Khi vai đảo hướng, kiểm tra cả hai phía. Tránh để cả nhóm chớp cùng lúc hoặc nhắm mắt suốt khoảnh khắc nhận ra bạn.
-- Chỉ diễn khẩu hình khi xác nhận nhân vật đang trực tiếp nói hoặc phát âm tại miệng. Kiểm [mốc miệng](../kids-lyrics.md) cho cả thoại và tiếng kêu riêng. Ca sĩ hát lời kể hoặc hát mô phỏng tiếng kêu thì nhân vật giữ nét nghỉ, vẫn có thể phản ứng bằng tai, mắt, đuôi và thân.
+- Nhân vật đang hát phải khớp [khẩu hình](../kids-lyrics.md) từng tiếng như khi nói. Ví dụ khi bé hát gọi mẹ, bé mở miệng, mẹ nghe. Khi mẹ hát đáp thì đổi vai. Người nghe phản ứng bằng mắt, tai và thân. Nếu lời hát chỉ kể về con vật hoặc mô phỏng tiếng kêu ngoài hình, giữ miệng con vật nghỉ. Kiểm cả lúc lấy hơi và ngân cuối câu.
 
 ## Kiểm hình trước khi duyệt
 

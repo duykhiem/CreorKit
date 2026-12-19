@@ -6,22 +6,22 @@ Dùng [môi trường phân tích nhạc](kids-music.md) và [quy trình Directo
 
 ```powershell
 $py = (Resolve-Path kid_mv/kit/.venv-music/Scripts/python.exe).Path
-& $py kid_mv/tools/new_video.py bai-moi --mode kid_mv --channel "Tên kênh đã xác nhận" --audio "bai.wav" --lyrics "loi.txt" --director
+& $py kid_mv/tools/new_video.py bai-moi --channel "Tên kênh đã xác nhận" --audio "bai.wav" --lyrics "loi.txt" --director
 Set-Location videos/bai-moi
 ```
 
-Mặc định của dự án nhập mới là `music.lipSync = {"enabled":true,"policy":"sources"}`. Viết `"lipSync":true` cũng dùng chính sách này. Kit căn mốc từng tiếng để điều khiển lời, hành động và phách. Claude/Codex nghe bản thu để xác nhận ai đang phát âm trong câu chuyện. Khi chỉ có giọng ca sĩ, nhạc nền hoặc chưa rõ nguồn, nhân vật giữ miệng nghỉ và vẫn có thể mỉm cười, lắng nghe hay nhìn theo hành động.
+Mặc định của dự án nhập mới là `music.lipSync = {"enabled":true,"policy":"sources"}`. Viết `"lipSync":true` cũng dùng chính sách này. Kit căn mốc từng tiếng để điều khiển lời, hành động và phách. Claude/Codex nghe bản thu để xác nhận ai đang phát âm trong câu chuyện. Khi chỉ có giọng hát nền, nhạc nền hoặc chưa rõ nguồn, nhân vật giữ miệng nghỉ và vẫn có thể mỉm cười, lắng nghe hay nhìn theo hành động.
 
 ## Phân loại âm thanh
 
-1. Đọc `director-brief.json` và `lip-sync.json`. Nghe lại đoạn dạo, thoại, tiếng cười, tiếng kêu và hiệu ứng trùng lời. Dùng bản tách giọng hoặc hiệu ứng nếu người dùng cung cấp. Đỉnh âm lượng, từ tượng thanh, `singer`, tên được nhắc trong lời và vai đang đứng ở giữa khung đều chưa đủ để xác định nguồn.
-2. Điền `voiceEvents` vào `direction.json` hoặc `song.json` ở cấp ngoài cùng. Hai danh sách được nối theo thứ tự bài rồi đến đạo diễn. Chỉ ghi mỗi âm một lần. Ví dụ dưới đây có hai dòng hát, một tiếng vịt thật chồng lên nhạc và một câu thoại riêng.
+1. Đọc `director-brief.json` và `lip-sync.json`. Nghe từng lượt hát đối đáp, điệp khúc, đoạn dạo, thoại, tiếng cười, tiếng kêu và hiệu ứng trùng lời. Dùng bản tách giọng hoặc hiệu ứng nếu người dùng cung cấp. Đỉnh âm lượng, từ tượng thanh, `singer`, tên được nhắc trong lời và vai đang đứng ở giữa khung đều chưa đủ để xác định nguồn.
+2. Điền `voiceEvents` vào `direction.json` hoặc `song.json` ở cấp ngoài cùng. Hai danh sách được nối theo thứ tự bài rồi đến đạo diễn. Chỉ ghi mỗi âm một lần. Ví dụ sau có một dòng hát nền, một câu do bạn Mây hát, một tiếng vịt thật chồng lên nhạc và một câu thoại riêng.
 
 ```json
 {
   "voiceEvents": [
     {"line":1,"source":"song"},
-    {"line":2,"source":"song"},
+    {"line":2,"source":"character_song","emitter":"may","origin":"mouth","visible":true,"status":"confirmed"},
     {"start":2.14,"end":2.34,"source":"animal_call","shape":"o","emitter":"duck","origin":"mouth","visible":true,"status":"confirmed"},
     {"line":3,"text":"Ai đó?","source":"dialogue","emitter":"may","origin":"mouth","visible":true,"status":"confirmed"}
   ]
@@ -29,16 +29,23 @@ Mặc định của dự án nhập mới là `music.lipSync = {"enabled":true,"
 ```
 
 3. Mỗi mục chọn một `line` từ 1, thêm `word` từ 1 nếu chỉ có một tiếng hoặc đổi người nói giữa câu. Trường `text` tùy chọn chặn nhầm mốc khi đổi lời, phải khớp nguyên câu hoặc nguyên tiếng. Với âm thanh riêng dùng `start` và `end` theo giây tuyệt đối, kể cả phần dạo. Có thể dùng mốc này khi không có lời. Mỗi mốc riêng có một dáng `shape` trong `open`, `wide`, `o`. Chia mốc khi nhân vật quay lưng hoặc bị che miệng. Không chuyển lời sang vai khác khi đổi góc máy.
-4. Chỉ ba nguồn dưới đây được điều khiển miệng. Cần đủ `emitter` trỏ đến một ID trong `cast`, `origin:"mouth"`, `visible:true` và `status:"confirmed"`. Khi chưa chắc, dùng `source:"unknown"` hoặc `status:"pending"`, nghe và xem lại trước khi xác nhận.
+4. Bốn nguồn đầu trong bảng được điều khiển miệng. Cần đủ `emitter` trỏ đến một ID trong `cast`, `origin:"mouth"`, `visible:true` và `status:"confirmed"`. Khi chưa chắc, dùng `source:"unknown"` hoặc `status:"pending"`, nghe và xem lại trước khi xác nhận.
 
 | Nguồn | Cách xử lý |
 |---|---|
+| `character_song` | Hát nhập vai trên hình, kể cả vai hát tiếng tượng thanh. Gán theo dòng hoặc từng tiếng khi có đổi vai. |
 | `dialogue` | Thoại trực tiếp. Theo âm tiết đã căn của dòng hoặc từ. |
 | `animal_call` | Tiếng con vật thật của vai đó. Ví dụ tiếng vịt riêng giữa hai câu hát. |
 | `vocal_effort` | Cười, ngáp hoặc cảm thán thành tiếng. |
-| `song`, `narration`, `offscreen`, `other_fx`, `unknown` | Giữ miệng nghỉ. Bao gồm ca sĩ hát “quạc quạc”, người kể, lời ngoài hình, tiếng cánh ong và các nguồn chưa rõ. |
+| `song`, `narration`, `offscreen`, `other_fx`, `unknown` | Giữ miệng nghỉ. Bao gồm giọng nền hát “quạc quạc”, người kể, lời ngoài hình, tiếng cánh ong và các nguồn chưa rõ. |
 
 5. Hai vai có thể phát âm đồng thời nếu có hai nguồn. Một âm thanh không tự mở miệng cho cả đàn. Các mốc cùng vai không được chồng nhau. `vocal:false` trên dòng, từ hoặc beat tắt tự động cho lời tương ứng. Tiếng kêu riêng vẫn có thể trùng mốc bài hát. `mouthCues` thủ công ưu tiên trên phần giao nhau của đúng vai. Mỗi dáng mở thủ công phải nằm trọn trong một âm tiết hoặc hiệu ứng đã xác nhận.
+
+### Phân vai trong bài hát
+
+Đọc lời theo từng lượt hỏi và đáp, đối chiếu giọng với hành động đã chọn. Khi bé hát gọi mẹ, người hát là bé. Nếu người kể hát về bé, dùng `song`. Cùng một ca sĩ có thể hát thay nhiều vai. Khi hai nhân vật cùng hát một câu, khai báo hai mục `character_song` với hai `emitter`. Nếu họ luân phiên trong câu, gán từng `word` cho đúng người và kiểm tra cả những tiếng còn lại. Không gán thêm toàn dòng cho cùng một người đã có mốc từ.
+
+Với âm ngân như “meo”, khẩu hình chuyển từ mở sang tròn môi trong một tiếng. Khoảng nghỉ giữa các tiếng tách riêng từng lần hát. Có thể chỉ định `shape` khi cần giữ dáng vẽ riêng.
 
 ## Kiểm tra và chỉnh mốc
 
@@ -50,6 +57,7 @@ node ../../kid_mv/kit/kids_qa.mjs --strict
 ```
 
 - Đọc `lip-sync.json`. `unassignedLines` liệt kê câu chưa có khai báo theo dòng. `sourceReview` nêu mốc chờ xác nhận. `reviewLines` dành cho ranh giới âm học cần nghe lại. `confidence` đo mức rõ tín hiệu. `events` chỉ chứa âm đã cấp cho nhân vật. Mốc riêng có `line:0` và `voiceIndex` từ 0 trong danh sách hợp nhất. Nhập `markers.tsv` vào Audacity để xem nhãn. Khi tắt đồng bộ, bỏ qua báo cáo cũ.
+- Đối chiếu `singingLines` theo từng vai với `backgroundSongLines` trong `lip-sync.json`. Xem `unassignedWords` khi một dòng mới được gán một phần. Nếu Director báo `check-background-song`, kiểm tra có bỏ sót hát nhập vai không. Bài chỉ có lời kể trên nền nhạc có thể giữ nguyên.
 - Kiểm tra `director-review.json` và `kids-qa.json`. Cần nghe và xem cả đoạn chuyển vai. QA lấy mẫu hình, kiểm miệng ở âm đã xác nhận và cảnh báo `mouth-without-source` nếu miệng mở khi thiếu nguồn. QA không tự nhận dạng ai đang nói qua bản phối.
 - Mọi vai tự vẽ cần đăng ký vào `cast`. Dùng `lipAt(id,t)` trong `Kids.stage` với giây tuyệt đối. `pose` nhận dáng miệng ở tham số thứ năm và `a.mouth`. Không tạo mốc riêng bằng phách, sin hoặc thời gian cục bộ của động tác.
 - Điều chỉnh thời gian ước lượng trong `song.json` bằng mẫu sau. Giữ mọi trường khác của bài. Số dòng, số từ bắt đầu từ 1. Mốc không được chồng tiếng bên cạnh. Nếu đã có `words` thủ công, sửa trực tiếp trong đó. Nếu cả ranh giới câu sai, sửa LRC hoặc `lyrics` có mốc. Giữ nguyên tệp lời gốc.

@@ -1,6 +1,6 @@
 # Ví dụ 2: Bồn rửa tắc vì dầu mỡ, "Khối mỡ nặng 130 tấn từ đâu ra?"
 
-Bản thử thứ hai của `../../PROMPT.md`, chủ đề là một **vấn đề đời thường** (khác ví dụ 1 là một đồ vật). Chỉ chữ, chưa đọc lời, chưa dựng hình. Mốc giây ước lượng ở 4,5 tiếng/giây bằng `tools/estimate.py`. Kịch bản máy đọc được: `script.json` trong thư mục này.
+Bản thử thứ hai của `../../PROMPT.md`, chủ đề là một **vấn đề đời thường** (khác ví dụ 1 là một đồ vật). Chỉ chữ, chưa đọc lời, chưa dựng hình. Mốc giây ước lượng ở 4,5 tiếng/giây bằng `explainer_3d/tools/estimate.py`. Kịch bản máy đọc được: `script.json` trong thư mục này.
 
 ## 0. Phiếu điền
 

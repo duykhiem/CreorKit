@@ -160,18 +160,19 @@ class DirectorTests(unittest.TestCase):
         import soundfile as sf
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
+            engine = folder/"kid_mv"
             for name in ("kit", "tools"):
-                (folder/name).mkdir()
+                (engine/name).mkdir(parents=True)
             for path in (ROOT/"kit").glob("*.py"):
-                shutil.copy(path, folder/"kit")
-            shutil.copytree(ROOT/"examples/kids-mv", folder/"examples/kids-mv")
-            shutil.copy(ROOT/"tools/new_video.py", folder/"tools")
+                shutil.copy(path, engine/"kit")
+            shutil.copytree(ROOT/"examples/kids-mv", engine/"examples/kids-mv")
+            shutil.copy(ROOT/"tools/new_video.py", engine/"tools")
             t = np.arange(22050*10)/22050
             sf.write(folder/"test.wav", .35*np.sin(2*np.pi*330*t)*np.exp(-12*(t%.5)), 22050)
             text = "[00:01.00]Mèo đẩy quả bóng\n[00:05.00]Chuột chạy theo quả bóng"
             (folder/"test.lrc").write_text(text, "utf8")
-            cmd = [sys.executable, "-B", "tools/new_video.py", "test", "--director",
-                   "--mode", "kids_mv", "--channel", "TEST", "--audio", "test.wav",
+            cmd = [sys.executable, "-B", "kid_mv/tools/new_video.py", "test", "--director",
+                   "--channel", "TEST", "--audio", "test.wav",
                    "--lyrics", "test.lrc"]
             result = subprocess.run(cmd, cwd=folder, capture_output=True, env={**os.environ,"PYTHONUTF8":"1"})
             self.assertEqual(result.returncode, 0, result.stderr.decode("utf8", "replace"))

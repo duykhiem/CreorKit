@@ -1,7 +1,7 @@
 # Creor Studio — script.json + voice/dur.json -> timeline.json (line start/end, karaoke syllable times).
 # Voice starts at 0.4 s (no fade from black),
 # and each line's extra hold comes from its own "hold" field instead of a hard-coded table.
-# Usage (run in the video's folder): python3 ../../kit/timeline.py [script.json] [voice/dur.json]
+# Usage (run in the video's folder): python3 ../../explainer_3d/kit/timeline.py [script.json] [voice/dur.json]
 # Without voice/dur.json it estimates each line at 4.5 syllables per second (for a draft render only).
 import json, re, sys, os
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')

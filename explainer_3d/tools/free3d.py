@@ -478,10 +478,9 @@ def select(folder, video, reason):
     if not reason.strip() or not (folder/'review.json').exists() or read_json(folder/'review.json')!={
             'asset':rec['sha256'],'sheet':sha((folder/'preview.png').read_bytes())}:
         raise ValueError('Review the four views first and record why this model fits')
-    workspace = ROOT.parent if (ROOT.parent/'tools/new_video.py').is_file() else ROOT
-    dst=workspace/'videos'/safe_id(video)
+    dst=ROOT.parent/'videos'/safe_id(video)
     if not (dst/'script.json').is_file():
-        raise ValueError('Create the video with tools/new_video.py first')
+        raise ValueError('Create the video with explainer_3d/tools/new_video.py first')
     out=dst/'assets'
     out.mkdir(exist_ok=True)
     target=out/(folder.name+'.glb')

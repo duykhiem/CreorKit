@@ -13,6 +13,7 @@
 //        --cpu       same as --backend=swiftshader
 //        --browser   use the older Playwright + Chromium renderer instead (render-browser.mjs; needs a Chromium download)
 import fs from 'node:fs';
+import {readTimeline} from './project.mjs';
 import path from 'node:path';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
@@ -35,6 +36,7 @@ for (const f of ['timeline.json', 'scene.js']) if (!fs.existsSync(path.join(ROOT
   console.error(`${f} missing in ${ROOT}: run python3 ../../explainer_3d/kit/timeline.py, and copy ../../explainer_3d/kit/scene_template.js to scene.js`);
   process.exit(1);
 }
+const TL = readTimeline(ROOT);
 let gl, napi;
 try { gl = await import('gl'); napi = await import('@napi-rs/canvas'); }
 catch (e) { console.error('missing packages: cd to the kit folder and run npm install\n' + e.message); process.exit(1); }
@@ -55,8 +57,6 @@ const fontsOk = napi.GlobalFonts.has('Be Vietnam Pro');
 K.setCanvasFactory((w, h) => napi.createCanvas(w, h));
 
 // ---------------- timeline and the video's own scene.js (read as source, so it needs no package.json next to it)
-const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
-if (['kid_mv','kids_mv'].includes(TL.mode)) throw Error('Use the kid_mv renderer for a song');
 const src = fs.readFileSync(path.join(ROOT, 'scene.js'), 'utf8');
 const S =  await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);

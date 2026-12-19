@@ -24,7 +24,7 @@ def review(tl):
         if not isinstance(kind, str):
             raise ValueError(f"Invalid source in vocalEvents[{i}]")
         stats[kind] += 1
-        if kind not in ("fx", "animal_call", "vocal_effort", "dialogue"):
+        if kind not in ("fx", "animal_call", "vocal_effort", "dialogue", "character_song"):
             # In particular 'call' is often a lyric sung in imitation of an animal.
             continue
         # Old scene-authored timelines use at/end in ms. Director events use
@@ -48,7 +48,7 @@ def review(tl):
                 voiceEvents=proposals, linesToReview=list(range(1, len(tl.get("lyrics",[]))+1)),
                 nextSteps=[
                     "Listen to the recording and check who is visible. All proposed events are muted.",
-                    "Use a line or word anchor for dialogue. Add real calls missed by the old timeline.",
+                    "Use line or word anchors for character_song and dialogue. Check each repeated verse.",
                     "Only confirm a visible mouth source. Keep wings, music, imitated calls and narration silent.",
                     "On a copy, audit manual mouthCues and scene overrides before enabling the sources policy."
                 ])

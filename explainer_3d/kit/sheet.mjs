@@ -3,7 +3,7 @@ import {createCanvas,loadImage,GlobalFonts} from '@napi-rs/canvas';
 import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 const [out,...args]=process.argv.slice(2);
-if(!out||args.length<2||args.length%2||!out.endsWith('.png')) throw Error('node kit/sheet.mjs out.png "View 1" image.png ...');
+if(!out||args.length<2||args.length%2||!out.endsWith('.png')) throw Error('node explainer_3d/kit/sheet.mjs out.png "View 1" image.png ...');
 for(const sub of ['vietnamese','latin-ext','latin']){
  const f=fileURLToPath(new URL('./node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-'+sub+'-600-normal.woff2',import.meta.url));
  GlobalFonts.registerFromPath(f,'Be Vietnam Pro');

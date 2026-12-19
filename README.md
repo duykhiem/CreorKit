@@ -11,15 +11,32 @@ Chọn một engine rồi mở tài liệu của engine đó. Mỗi engine có t
 ## Lệnh từ gốc repo
 
 ```sh
-python tools/new_video.py --mode kid_mv --help
-python tools/new_video.py --mode explainer_3d --help
-python tools/new_video.py --mode lemo-opuscar --help
+python kid_mv/tools/new_video.py --help
+python explainer_3d/tools/new_video.py --help
+python lemo-opuscar/adapter.py --help
 ```
 
-Có thể gọi thẳng công cụ của từng engine. Các lựa chọn tường minh tránh nhầm với mặc định 3D của lệnh cũ. Chạy bằng Python có các gói của engine đã chọn. Không cần cài cả ba.
+Gọi trực tiếp công cụ của engine đã chọn bằng môi trường Python tương ứng. Khi tạo dự án, công cụ tự tạo `videos/<slug>/` và ghi tên engine vào `creorkit.json`. Từ thư mục dự án, dùng đường dẫn tới đúng engine, ví dụ `node ../../kid_mv/kit/render.mjs check` cho MV.
 
 ## Dữ liệu trên máy
 
 - Dự án riêng nằm ở `videos/<slug>/`. Tài sản dùng lại nằm trong `kid_mv/assets/`, `explainer_3d/assets/` hoặc `lemo-opuscar/assets/` tùy engine. Phần `local/` chứa nhân vật đã duyệt, mô hình và tệp cá nhân, được Git bỏ qua.
 - Git bỏ qua `references/` và nội dung dự án. [Mèo Trăng 1.0.0](kid_mv/assets/README.md) là ngoại lệ được phép lưu trong repo. Hãy sao lưu độc lập các tài sản riêng, khóa phiên bản và tệp nguồn trước khi chuyển máy.
-- [Chuyển đổi dự án cũ, đường dẫn và kiểm thử](MIGRATION.md). Lệnh trong `kit/` và `tools/` ở gốc chỉ chuyển tiếp. Mỗi engine tự có tệp khóa phụ thuộc và chương trình dựng, hoặc bộ kết nối riêng.
+
+## Kiểm thử
+
+Chạy từ gốc bằng PowerShell sau khi cài phụ thuộc của từng engine. Đặt biến `FFMPEG` nếu cần chỉ định đường dẫn FFmpeg.
+
+```powershell
+Push-Location kid_mv
+& .\kit\.venv-music\Scripts\python.exe -B -m unittest discover -s kit/test
+node --test "kit/test/*.test.mjs"
+Pop-Location
+
+Push-Location explainer_3d
+python -B -m unittest discover -s tools
+node --test "kit/test/*.test.mjs"
+Pop-Location
+
+python -B -m unittest discover -s lemo-opuscar/test
+```

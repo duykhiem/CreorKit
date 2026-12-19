@@ -86,7 +86,9 @@ def build_brief(tl):
         "questions": [
             "Tắt tiếng, trẻ sẽ bắt chước điều gì? Ghi pass/reject và lý do cho từng ý tưởng trước khi chấm. "
             "Ai chăm sóc bé, nguy cơ ở đâu và kết quả có thưởng cho hành động nguy hiểm không?",
-            "Lời nào chỉ là giọng hát? Chỉ cấp khẩu hình cho thoại và âm phát từ miệng đúng vai trên hình.",
+            "Ai đang hát từng câu, kể cả đối đáp và câu lặp? Ghi character_song cho vai hát trên hình, "
+            "song cho hát nền, dialogue cho thoại. Khi chuyển vai giữa câu, gán từng tiếng trong voiceEvents. "
+            "Kiểm tra cả người hát và người nghe ở hai bên điểm chuyển.",
             "Đề xuất ba cốt truyện khác nhau. Cốt truyện nào bám lời và đọc rõ khi tắt tiếng?",
             "Nhân vật muốn gì, thử điều gì và nhờ ai để đạt được?",
             "Ai có quan hệ huyết thống trong câu chuyện? Khai báo families, chọn màu chung dễ nhận ra "

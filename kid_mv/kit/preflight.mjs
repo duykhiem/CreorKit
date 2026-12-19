@@ -6,6 +6,10 @@ import {loadCast} from './cast_assets.mjs';
 
 export function checkProject(tl,root,mode){
   if(!['kid_mv','kids_mv'].includes(tl.mode)) throw Error('Expected a kid_mv timeline');
+  const marker=path.join(root,'creorkit.json');
+  if(fs.existsSync(path.join(root,'script.json')) ||
+     (fs.existsSync(marker) && JSON.parse(fs.readFileSync(marker,'utf8')).engine!=='kid_mv'))
+    throw Error('Project engine conflict. Expected kid_mv.');
   if(mode!=='video')return;
   const songPath=path.join(root,'song.json');
   const song=fs.existsSync(songPath)?JSON.parse(fs.readFileSync(songPath,'utf8').replace(/^\uFEFF/,'')):{};

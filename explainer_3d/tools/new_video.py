@@ -2,17 +2,15 @@
 import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument('slug', help='tên thư mục, chữ thường không dấu, nối bằng gạch: vd. am-sieu-toc')
-base = Path(REPO)
-workspace = base.parent if (base.parent / 'tools/new_video.py').is_file() else base
 ap.add_argument('--from', dest='src', help='script.json có sẵn để chép (vd. examples/tu-lanh/script.json)')
 ap.add_argument('--channel', help='tên kênh')
 ap.add_argument('--force', action='store_true')
 a=ap.parse_args()
 if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', a.slug): ap.error('Invalid slug')
-d = str(workspace / 'videos' / a.slug)
+d = REPO.parent / 'videos' / a.slug
 manifest = Path(d, 'creorkit.json')
 if manifest.exists() and json.loads(manifest.read_text(encoding='utf8')).get('engine') != 'explainer_3d':
     ap.error('Thư mục đã thuộc một engine khác.')

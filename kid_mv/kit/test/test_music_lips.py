@@ -152,6 +152,50 @@ class SourceTests(unittest.TestCase):
                         line("Ai đó", 3, 4, words=[line("Ai",3,3.4),line("đó",3.6,4)]))
         self.src["music"]["lipSync"] = True
 
+    def test_sung_reply_changes_actor_mid_line_and_never_uses_the_scene_lead(self):
+        plan = dict(beats=[dict(actor="kid", action="listen", line=1)],
+                    voiceEvents=[dict(line=1,source="song"),
+                                 voice(line=2,word=1,source="character_song"),
+                                 voice(line=2,word=2,source="character_song",emitter="Nau")])
+        tl = build_timeline(self.src, direction=plan)
+        self.assertEqual([(n["actor"],n["start"],n["end"]) for n in tl["vocalEvents"]],
+                         [("Pip",3,3.4),("Nau",3.6,4)])
+        self.assertEqual(tl["lipSyncReport"]["singingLines"], {"Pip":[2],"Nau":[2]})
+        self.assertEqual(tl["lipSyncReport"]["backgroundSongLines"], [1])
+        self.assertEqual(tl["lipSyncReport"]["unassignedWords"], [])
+        self.assertFalse(any(c["actor"]=="kid" or c["start"]<3 for c in tl["mouthCues"]))
+        plan["voiceEvents"].pop()
+        tl = build_timeline(self.src,direction=plan)
+        self.assertEqual(tl["lipSyncReport"]["unassignedWords"],[dict(line=2,word=2)])
+        self.assertIn("review-voice-sources",[r["code"] for r in tl["directorReview"]])
+
+    def test_background_only_prompts_director_but_never_opens_mouth(self):
+        self.src["voiceEvents"] = [dict(line=i,source="song") for i in (1,2)]
+        tl = build_timeline(self.src)
+        self.assertEqual(tl["mouthCues"], [])
+        self.assertIn("check-background-song",[r["code"] for r in tl["directorReview"]])
+
+    def test_sung_duet_requires_each_visible_confirmed_role_and_respects_mutes(self):
+        event = voice(line=2,source="character_song")
+        self.src["voiceEvents"] = [event, dict(event,emitter="Nau"),
+                                   dict(event,emitter="kid",visible=False),
+                                   dict(event,emitter="kid",status="pending")]
+        self.src["lyrics"][1]["words"][0]["vocal"] = False
+        assign(self.src,None)
+        self.assertEqual([(n["actor"],n["word"]) for n in self.src["vocalEvents"]],
+                         [("Pip",2),("Nau",2)])
+        self.assertEqual(len(self.src["lipSyncReport"]["sourceReview"]),1)
+
+    def test_sustained_sung_glides_articulate_repeats_and_keep_authored_shapes(self):
+        self.src["lyrics"] = [line("Meo meo",1,2,words=[line("Meo",1,1.5),line("meo",1.5,2)])]
+        event = voice(line=1,source="character_song")
+        self.src["voiceEvents"] = [event]
+        cues = assign(self.src,None)
+        self.assertEqual([c["shape"] for c in cues],["open","o","rest","open","o"])
+        self.assertEqual(cues[-1]["end"],2)
+        event["shape"]="open"
+        self.assertNotIn("o",[c["shape"] for c in assign(self.src,None)])
+
     def test_no_auto_assignment_to_singer_actor_or_only_character(self):
         for option in (True, {}, {"policy": "sources"}):
             self.src["music"]["lipSync"] = option

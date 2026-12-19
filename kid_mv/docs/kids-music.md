@@ -18,7 +18,7 @@ Trên Linux/macOS thay Scripts/python.exe bằng bin/python. [librosa](https://l
 Từ gốc repo, chọn slug mới và thay các đường dẫn bằng tệp thật. LRC có sẵn thời gian từng dòng sẽ chính xác hơn TXT chưa căn mốc.
 
 ```powershell
-python kid_mv/tools/new_video.py ngay-nang --mode kid_mv --channel "Tên kênh đã xác nhận" --audio "D:/Nhac/Ngay nang.mp3" --lyrics "D:/Nhac/Ngay nang.txt"
+python kid_mv/tools/new_video.py ngay-nang --channel "Tên kênh đã xác nhận" --audio "D:/Nhac/Ngay nang.mp3" --lyrics "D:/Nhac/Ngay nang.txt"
 cd videos/ngay-nang
 ../../kid_mv/kit/.venv-music/Scripts/python.exe ../../kid_mv/kit/music_timeline.py
 ```
@@ -58,7 +58,7 @@ Xem timeline.json và markers.tsv. Cắt cảnh theo câu hát đã kiểm tra. 
 - `analysis.bpm` và `analysis.beats` là nhịp đề xuất từ thay đổi năng lượng phổ, tính bằng BPM và giây. `beats` ở gốc là phách thực dùng. Đặt thủ công beats hoặc bpm và offset sẽ ưu tiên dữ liệu tay, kể cả khi analyze bật. Kiểm khả năng bắt nhầm nhịp đôi, nhịp nửa hoặc bắt trước tiếng trống đầu. Không hiểu phách đầu tiên mặc nhiên là đầu ô nhịp.
 - `sections` chứa start, end, energy trong [0,1]. Kit dùng [phân cụm theo thứ tự thời gian](https://librosa.org/doc/0.11.0/generated/librosa.segment.agglomerative.html) trên phổ mel gộp theo phách, rồi tính RMS trung bình so với mức đỉnh RMS của bài. Bỏ sectionCount để ước lượng khoảng một đoạn mỗi 12 giây. Các mốc là gợi ý nơi âm sắc đổi, không xác nhận cấu trúc điệp khúc. Đặt sections thủ công nếu cần. Callback của scene.js nhận thêm section để điều khiển màu, hiệu ứng hoặc đạo cụ theo năng lượng.
 - Với đoạn mở im lặng dài, âm lượng quá thấp hoặc nhạc tự do, hãy đặt phách tay. Nếu kit báo không dò được, tắt analyze và nhập beats. Mốc được lấy từ đầu bản thu kể cả khoảng lặng. Không cắt thời gian ở đầu hoặc cuối bản nhạc sau khi đã căn.
-- Mốc lời điều khiển chữ và hành động. Chỉ những nguồn trong voiceEvents đã xác nhận mới điều khiển khẩu hình. Xem [căn lời](kids-lyrics.md) để đánh dấu thoại, tiếng kêu, lời ngoài hình và xử lý dự án cũ.
+- Mốc lời điều khiển chữ và hành động. Chỉ những nguồn trong voiceEvents đã xác nhận mới điều khiển khẩu hình. Xem [căn lời](kids-lyrics.md) để đánh dấu hát nhập vai, hát nền, thoại, tiếng kêu, lời ngoài hình và xử lý dự án cũ.
 - Nếu chỉ chỉnh hình nhiều lần, có thể chép beats và sections đã duyệt về song.json rồi tắt analyze. Không chỉnh trực tiếp timeline.json vì build sẽ tạo lại.
 
 ## Nhận dạng tiếng Việt tùy chọn

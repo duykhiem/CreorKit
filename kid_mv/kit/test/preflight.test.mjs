@@ -6,6 +6,15 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {checkProject} from '../preflight.mjs';
 
+test('kid_mv refuses conflicting project markers before preview or render',t=>{
+  for(const file of ['script.json','creorkit.json']){
+    const {tl,dir}=fixture(t);
+    writeFileSync(join(dir,file),JSON.stringify({engine:'explainer_3d'}));
+    for(const mode of ['still','video'])
+      assert.throws(()=>checkProject(tl,dir,mode),/engine conflict/);
+  }
+});
+
 function fixture(t, director=true){
   const dir=mkdtempSync(join(tmpdir(),'creorkit-review-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));

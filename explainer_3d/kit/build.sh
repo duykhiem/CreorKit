@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creor Studio: rebuild one reel: timeline -> Three.js picture (JOBS Node processes, no browser) -> music/SFX mix -> MP4.
 # Run from the video's folder (videos/<slug>/). It holds script.json, voice/<id>.wav + voice/dur.json and scene.js
-# (start from kit/scene_template.js, or make the folder with tools/new_video.py). The kit can live anywhere:
+# (start from kit/scene_template.js, or make the folder with explainer_3d/tools/new_video.py). The kit can live anywhere:
 # this script finds it from its own path, so from videos/<slug>/ you run:
 #   sh ../../explainer_3d/kit/build.sh output.mp4            JOBS=n for n processes; GPU=1 for the graphics card;
 #                                               BROWSER=1 for the optional Chromium renderer (PROMPT.md D.4)

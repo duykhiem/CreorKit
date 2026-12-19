@@ -20,8 +20,8 @@ class FreeTests(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.base=Path(tmp.name)
-        for k in ['CACHE','ROOT']:
-            stub=patch.object(lib,k,self.base)
+        for k, path in [('CACHE', self.base), ('ROOT', self.base/'explainer_3d')]:
+            stub=patch.object(lib,k,path)
             stub.start()
             self.addCleanup(stub.stop)
 
