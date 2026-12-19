@@ -1,6 +1,11 @@
 # Dependencies and downloaded models
 node_modules/
-kit/.venv-music/
+.venv-music/
+.venv/
+/kid_mv/assets/local/
+/explainer_3d/assets/local/
+/lemo-opuscar/assets/local/
+**/videos/*
 models/
 __pycache__/
 *.pyc
@@ -10,7 +15,7 @@ videos/*
 !videos/README.md
 
 # Local research, including notes and downloads
-/references/
+references/
 
 # Media and render output anywhere
 *.mp4

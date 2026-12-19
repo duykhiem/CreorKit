@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<title>Creor Studio render</title>
+<!-- Everything loads from the local kit/node_modules (no CDN): three, Be Vietnam Pro (OFL, via @fontsource). -->
+<link rel="stylesheet" href="/kit/node_modules/@fontsource/be-vietnam-pro/800.css">
+<link rel="stylesheet" href="/kit/node_modules/@fontsource/be-vietnam-pro/600.css">
+<script type="importmap">
+{ "imports": { "three": "/kit/node_modules/three/build/three.module.js",
+               "three/addons/": "/kit/node_modules/three/examples/jsm/" } }
+</script>
+<style>html, body { margin: 0; background: #000; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module" src="/kit/web/main.js"></script>
+</body>
+</html>

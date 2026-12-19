@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "draft": false,
+  "pitches": [
+    {
+      "id":"turn","title":"Nhìn sang mẹ","premise":"Hai mẹ con nghe tiếng hát.","setup":"Bé nhận ra âm quen.","payoff":"Mẹ đáp khi bé quay sang.",
+      "scores":{"lyrics":3,"readability":3,"variation":3},
+      "safety":{"decision":"pass","reason":"Bé chơi cạnh mẹ trong vườn nhà."}
+    },
+    {
+      "id":"echo","title":"Đôi tai","premise":"Hai mẹ con nghiêng đầu.","setup":"Bé lắng nghe.","payoff":"Mẹ làm theo.",
+      "scores":{"lyrics":2,"readability":3,"variation":2},
+      "safety":{"decision":"pass","reason":"Trẻ có thể làm theo cử chỉ tại chỗ bên người lớn."}
+    },
+    {
+      "id":"leave","title":"Đi tìm âm thanh","premise":"Bé lẻn ra đường.","setup":"Bé nghe tiếng gọi.","payoff":"Tìm được nơi phát ra tiếng.",
+      "scores":{"lyrics":3,"readability":3,"variation":3},
+      "safety":{"decision":"reject","reason":"Bé tự đi ra đường và được thưởng cho hành động này."}
+    }
+  ],
+  "selected":"turn",
+  "reason":"Bé nhìn sang mẹ rồi mới nghe đáp. Hai mốc nguồn âm khác nhau rất dễ kiểm tra.",
+  "families":{"Nhà Cốm":{
+    "palette":{"fur":"#fff3dc","iris":"#267ec4","nose":"#f28789"},
+    "members":{
+      "kit":{"role":"con","age":"nhỏ","styling":"dáng bé","temperament":"tò mò"},
+      "mom":{"role":"mẹ","age":"lớn","styling":"dáng cao","temperament":"dịu dàng"}
+    }
+  }},
+  "safety":{
+    "ages":{"kit":"preschool","mom":"adult"},
+    "spans":[{"start":0,"end":4,"actors":["kit","mom"],"hazards":[],
+      "action":"Bé chơi cùng mẹ trong vườn","outcome":"Mẹ đáp khi bé nhìn sang"}]
+  },
+  "voiceEvents":[
+    {"line":1,"source":"song"},
+    {"source":"animal_call","emitter":"kit","origin":"mouth","status":"confirmed","visible":true,"start":1.62,"end":1.86,"shape":"o"},
+    {"line":2,"source":"dialogue","emitter":"mom","origin":"mouth","visible":true,"status":"confirmed"}
+  ],
+  "beats":[
+    {"id":"hear","start":0,"end":2,"actor":"kit","location":"garden","action":"listen","mood":"curious","framing":"wide","height":0.28,
+      "intention":"Nghe rồi gọi","result":"Bé nhìn sang mẹ"},
+    {"id":"reply","start":2,"end":4,"actor":"mom","location":"garden","action":"listen","mood":"smile","framing":"action","height":0.38,"transition":"gaze",
+      "intention":"Trấn an bé","result":"Mẹ đáp lại"}
+  ]
+}

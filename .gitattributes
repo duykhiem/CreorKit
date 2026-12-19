@@ -1,0 +1,5 @@
+*.sh text eol=lf
+# Character packs and their paint implementation are pinned by byte digest.
+kid_mv/kit/web/kids/paint.js text eol=lf
+kid_mv/assets/local/mam-thong-minh/meo-trang/1.0.0/** -text
+kid_mv/assets/local/mam-thong-minh/meo-trang/1.0.0/catalog.json whitespace=cr-at-eol

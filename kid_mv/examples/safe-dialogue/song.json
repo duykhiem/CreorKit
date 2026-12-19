@@ -1,0 +1,25 @@
+{
+  "channel": "TEST",
+  "director": true,
+  "safetyReview": true,
+  "duration": 4,
+  "fps": 60,
+  "delivery": "playback",
+  "grain": false,
+  "bpm": 120,
+  "music": {"lipSync": {"enabled": true, "policy": "sources"}},
+  "cast": {
+    "kit": {"kind": "cat", "ageBand": "preschool", "scale": 0.76},
+    "mom": {"kind": "cat", "ageBand": "adult", "scale": 1.03}
+  },
+  "lyrics": [
+    {"start": 0.2, "end": 1.5, "text": "Meo meo", "words": [
+      {"start": 0.2, "end": 0.7, "text": "Meo"},
+      {"start": 0.85, "end": 1.5, "text": "meo"}
+    ]},
+    {"start": 2.4, "end": 3.4, "text": "Mẹ đây", "words": [
+      {"start": 2.4, "end": 2.75, "text": "Mẹ"},
+      {"start": 2.92, "end": 3.4, "text": "đây"}
+    ]}
+  ]
+}
