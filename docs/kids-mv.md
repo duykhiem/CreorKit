@@ -1,10 +1,18 @@
 # Làm MV hoạt hình thiếu nhi trong CreorKit
 
+**Có nhạc Suno kèm lời** · Làm theo [Director cho Claude/Codex](director/README.md). Dùng `--director` để sinh hồ sơ sáng tác và timeline. Khi đã bật Director, đặt kịch bản trong `direction.json`. Cách viết `shots` trong `song.json` bên dưới dành cho chế độ thủ công.
+
+**Bắt đầu một bài mới** với [tạo hình 2D theo tư thế](kids-cels.md), [kịch bản theo câu hát](kids-story.md), [đường máy và chuyển cảnh](kids-world.md), [kiểm tra phát 60 fps](kids-playback.md) và [ghép nhạc cục bộ](kids-mux.md).
+
 [Thiết kế nhân vật và góc mặt](kids-character.md) · [Cử chỉ, chuyển tiếp và chạm đạo cụ](kids-animation.md) · [Phân tích bài hát](kids-music.md) · [Căn lời và khẩu hình](kids-lyrics.md)
 
 Chế độ `kids_mv` dùng Three.js và bộ dựng sẵn có. Nhân vật được vẽ theo từng bộ phận, đặt trên các lớp có thứ tự, chuyển động bằng khớp. Bộ mẫu gồm một bé, một cáo, một thỏ, hai bối cảnh và một đoạn phân cảnh minh họa 16 giây. Dùng đoạn mẫu để học cú pháp rồi viết lại theo bài hát thực tế.
 
 ## Lời yêu cầu có thể gửi cho Claude Code hoặc Codex
+
+> Đọc AGENTS.md và docs/director/README.md. Từ bản thu và lời, tự viết ba ý tưởng, chọn một, dàn cảnh và kiểm tra chuyển vai. Gửi phân cảnh và ba ảnh mẫu trước khi dựng toàn bài và ghép nhạc. Chỉ đặt tên kênh ở watermark.
+
+### Khi muốn dàn cảnh thủ công
 
 > Đọc AGENTS.md và docs/kids-mv.md. Dùng kids_mv cho kênh «tên kênh của tôi». Nhạc thành phẩm ở «đường dẫn tới WAV hoặc MP3», lời ở «đường dẫn». Tôi sẽ ghép nhạc. Hãy chia cảnh theo từng câu, dùng màu ấm ở đoạn vui và biểu cảm tinh tế ở đoạn kể chuyện. Tạo động tác và đạo cụ riêng cho nội dung bài, giữ nhân vật nhất quán. Gửi bảng mốc và ba khung hình để tôi duyệt trước khi dựng cả bài.
 
@@ -39,7 +47,10 @@ Lệnh tạo bản sao [song.json](../examples/kids-mv/song.json) và [scene.js]
 | channel | Chỉ dùng làm watermark phía dưới. Không in tên lên áo hoặc đạo cụ. |
 | w, h, fps | Mặc định 1920, 1080, 30. Có thể thử 960×540. Kích thước chẵn, tỉ lệ 16:9. |
 | poseFps | Để trống để diễn mỗi khung. Thử 12 để giữ dáng giật bậc có chủ đích. Máy quay vẫn chạy đủ fps. Bỏ trường này nếu điểm chạm cần đúng từng khung. |
-| cast | Đối tượng theo ID. Mỗi vai có kind là fox, rabbit hoặc child. Tùy chọn shirt, fur hoặc skin, ink, hair (bé), delay theo giây để lệch nhịp chớp mắt. Vai khai báo sau đứng trước. |
+| cast | Vai theo ID. Ngoài fox, rabbit và child có duck, bird, cat, pig, mouse, rooster, bee, dinosaur. Tám loài này hỗ trợ style cel mặc định và rig. Vai khai báo sau đứng trước. |
+| story, performances, paths | Sự kiện theo lời và đường đi xuyên cảnh. Dùng actors rỗng khi có performances. Khi cả hai điều khiển một vai, performance đang hoạt động được ưu tiên. |
+| world | camera theo thời gian toàn bài, anchors, windows và landscape. Thay camera của từng cảnh khi có world.camera. |
+| delivery | playback dùng H.264 có giới hạn tốc độ bit và mốc tua 2 giây trong renderer Node. Muốn xuất 60 fps cần đặt thêm fps bằng 60. |
 | palette, grain | Ghi đè màu HEX của [bảng màu nền](../kit/web/kids/sets.js) như `{"sky":"#bfe7ed","roof":"#cf674f"}`. Đặt grain bằng false để tắt vân giấy. |
 | shots | Mỗi mục có start tuyệt đối, bắt đầu từ 0 và tăng dần. Cảnh kết thúc ở start tiếp theo hoặc cuối bài. Chọn set là orchard hoặc veranda. rain bật mưa và thay ánh sáng. |
 | camera, toCamera | Trong từng cảnh, `[x,y,zoom]` là tâm và độ phóng từ 1 trở lên, mặc định [800,450,1]. Chuyển mềm đến toCamera. Sân khấu 1600×900, gốc trên trái, y tăng xuống dưới. Khi lia xa kiểm tra mép phông. |
@@ -80,6 +91,7 @@ Callback nhận thêm root, sets, THREE, TL. Dùng art(parent, thứTự, x, y, 
 
 ```sh
 python ../../kit/music_timeline.py
+node ../../kit/kids_qa.mjs
 node ../../kit/render.mjs check
 node ../../kit/render.mjs still 0 mo.png 4 dong-tac.png 10.8 can.png
 ```

@@ -1,7 +1,7 @@
 """Run in a kids_mv project: song.json -> timeline.json + Audacity labels.
 
 All times are seconds from the start of the song, including leading silence.
-The local audio file is optional and is only read to measure its duration.
+Local audio is optional. Analysis and story planning are opt-in.
 """
 import json
 import math
@@ -12,9 +12,13 @@ import sys
 import wave
 
 if __package__:
+    from . import music_lips
+    from .kids_story import direct, story_markers
     from .music_analysis import apply_analysis, validate_sections
     from .music_lyrics import enrich
 else:
+    import music_lips
+    from kids_story import direct, story_markers
     from music_analysis import apply_analysis, validate_sections
     from music_lyrics import enrich
 
@@ -85,7 +89,15 @@ def beat_times(song, duration):
     return [t for i in range(count) if (t := offset + i * 60 / bpm) < duration]
 
 
-def build_timeline(song):
+def _director():
+    if __package__:
+        from . import music_director
+    else:
+        import music_director
+    return music_director
+
+
+def build_timeline(song, *, direction=None):
     if not isinstance(song, dict):
         raise ValueError("song.json must contain an object")
     channel = song.get("channel")
@@ -111,21 +123,8 @@ def build_timeline(song):
         tl.setdefault("bpm", 110)
         tl.setdefault("offset", 0)
     tl["beats"] = beat_times(tl, duration)
-    enrich(tl)
-
-    shots = tl.get("shots")
-    if not isinstance(shots, list) or not shots:
-        raise ValueError("shots must be a non-empty array")
-    previous = -1
-    for i, shot in enumerate(shots):
-        if not isinstance(shot, dict):
-            raise ValueError(f"shots[{i}] must be an object")
-        start = number(shot.get("start"), f"shots[{i}].start")
-        if i == 0 and start != 0:
-            raise ValueError("shots[0].start must be 0")
-        if not previous < start < duration:
-            raise ValueError(f"shots[{i}].start must increase and be below duration")
-        previous = start
+    sync = music_lips.enabled(tl)
+    enrich(tl, sync=sync)
 
     if not isinstance(tl["lyrics"], list):
         raise ValueError("lyrics must be an array")
@@ -140,6 +139,39 @@ def build_timeline(song):
         if not isinstance(lyric.get("text"), str) or not lyric["text"].strip():
             raise ValueError(f"lyrics[{i}].text must be a non-empty string")
         previous_end = end
+    if song.get("director", False) is not False:
+        for key in ("story","shots","world","performances","paths"):
+            if key in song:
+                raise ValueError(f"director generates {key}. Move manual staging into direction.json first.")
+        plan = _director().direct_song(tl, direction, song.get("mouthCues", []))
+        if direction is None:
+            tl["_draft"] = plan
+    elif "story" in song:
+        tl["story"] = direct(tl)
+    if sync:
+        if song.get("director", False) is False:
+            tl["mouthCues"] = music_lips.assign(tl, None, song.get("mouthCues", []))
+        report = tl.setdefault("lipSyncReport", {"method": "no-lyrics", "reviewLines": []})
+        report["vocalCount"] = len(tl["vocalEvents"])
+        report["cueCount"] = len(tl["mouthCues"])
+        report["actors"] = sorted({e["actor"] for e in tl["vocalEvents"]})
+        report["manualOverrides"] = sum(bool(e.get("manualOverride")) for e in tl["vocalEvents"])
+        if "directorReview" in tl and report["reviewLines"]:
+            tl["directorReview"].append(dict(code="check-vocals", severity="warning",
+                message="Nghe lại các câu trong lip-sync.json: " + ", ".join(map(str,report["reviewLines"]))))
+    shots = tl.get("shots")
+    if not isinstance(shots, list) or not shots:
+        raise ValueError("shots must be a non-empty array")
+    previous = -1
+    for i, shot in enumerate(shots):
+        if not isinstance(shot, dict):
+            raise ValueError(f"shots[{i}] must be an object")
+        start = number(shot.get("start"), f"shots[{i}].start")
+        if i == 0 and start != 0:
+            raise ValueError("shots[0].start must be 0")
+        if not previous < start < duration:
+            raise ValueError(f"shots[{i}].start must increase and be below duration")
+        previous = start
     return tl
 
 
@@ -152,15 +184,39 @@ def markers(tl):
         label = shot.get("name", shot.get("id", i))
         rows.append((shot["start"], shot["start"], f"shot {label}"))
     rows.extend((l["start"], l["end"], l["text"]) for l in tl["lyrics"])
+    if "lipSyncReport" in tl:
+        rows.extend((e["start"], e["end"], f'{e["actor"]} · {e["text"]}') for e in tl["vocalEvents"])
+    if "story" in tl:
+        rows.extend(story_markers(tl["story"]))
     return "".join(f"{start:.6f}\t{end:.6f}\t{' '.join(label.split())}\n"
                    for start, end, label in sorted(rows))
 
 
 def main():
     song = json.loads(Path("song.json").read_text(encoding="utf-8-sig"))
-    tl = build_timeline(song)
+    plan = None
+    path = Path("direction.json")
+    if song.get("director", False) is not False and path.exists():
+        plan = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(plan, dict):
+            raise ValueError("direction.json must contain an object")
+    tl = build_timeline(song, direction=plan)
+    if "lipSyncReport" in tl:
+        report = {**tl["lipSyncReport"], "events": tl["vocalEvents"]}
+        Path("lip-sync.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
+                                         + "\n", encoding="utf-8")
+        print(f"Lip sync: {report['vocalCount']} syllables, {len(report['actors'])} singers. See lip-sync.json.")
+    if "directorReview" in tl:
+        _director().export_packet(tl, tl.pop("_draft", plan))
+        notes = tl["directorReview"]
+        print(f"Director: {len(notes)} notes. See storyboard.md and director-review.json.")
+        if any(item["severity"] == "error" for item in notes):
+            raise ValueError("Fix direction.json using director-review.json before rendering.")
     for warning in tl.get("musicWarnings", []):
         print("Warning:", warning, file=sys.stderr)
+    if "story" in tl:
+        for warning in tl["story"]["warnings"]:
+            print("Story:", warning, file=sys.stderr)
     if "analysis" in tl:
         print(f"Detected {tl['analysis']['bpm']} BPM, active beat grid: {tl['beatSource']}")
     data = json.dumps(tl, ensure_ascii=False, indent=2, allow_nan=False)

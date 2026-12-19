@@ -7,12 +7,14 @@
 // Run from the video's folder (videos/<slug>/: script.json, timeline.json, scene.js); the kit is found from this file:
 //   node ../../kit/render.mjs check                       WebGL renderer, fonts, timeline, channel name
 //   node ../../kit/render.mjs still 12.5 khung.png        one PNG at t = 12.5 s
+//   node ../../kit/render.mjs faces mat                   check kids' faces at rest and singing
 //   node ../../kit/render.mjs video out.mp4 [F0 F1]       frames F0..F1-1 (default: all) piped to ffmpeg, H.264
 // Flags: --backend=auto|swiftshader|opengl|d3d11|metal   (default auto; env HEADLESS_GL_BACKEND does the same)
 //        --gpu       same as --backend=auto (on Windows that is Direct3D 11 on the graphics card)
 //        --cpu       same as --backend=swiftshader
 //        --browser   use the older Playwright + Chromium renderer instead (render-browser.mjs; needs a Chromium download)
-// Time is never read from a clock: frame f is drawn at t = f / 30, so every run gives the same frames.
+// Each frame is evaluated at f / TL.fps. For kids_mv, delivery:"playback" opts into
+// bounded H.264 encoding for MP4. It never interpolates, resamples or drops frames.
 import fs from 'node:fs';
 import path from 'node:path';
 import { once } from 'node:events';
@@ -29,8 +31,8 @@ else {
 const KIT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.cwd();
 const [mode, ...rest] = argv.filter(a => !a.startsWith('--'));
-if (!['check', 'still', 'video'].includes(mode)) {
-  console.error('usage: node ../../kit/render.mjs check | still <t> <out.png> | video <out.mp4> [F0 F1] [--backend=…|--gpu|--cpu|--browser]');
+if (!['check', 'still', 'video', 'faces'].includes(mode)) {
+  console.error('usage: node ../../kit/render.mjs check | faces [prefix] | still <t> <out.png> | video <out.mp4> [F0 F1] [--backend=…|--gpu|--cpu|--browser]');
   process.exit(2);
 }
 for (const f of ['timeline.json', 'scene.js']) if (!fs.existsSync(path.join(ROOT, f))) {
@@ -58,8 +60,13 @@ K.setCanvasFactory((w, h) => napi.createCanvas(w, h));
 
 // ---------------- timeline and the video's own scene.js (read as source, so it needs no package.json next to it)
 const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline.json'), 'utf8'));
+const playback = TL.mode === 'kids_mv' && TL.delivery === 'playback';
+if (TL.mode === 'kids_mv' && TL.delivery != null && !['playback','master'].includes(TL.delivery)) {
+  throw Error('kids_mv delivery must be "playback" or "master"');
+}
 const src = fs.readFileSync(path.join(ROOT, 'scene.js'), 'utf8');
-const S = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const S = mode==='faces'?await import('./web/kids/faces.js'):
+  await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 const W = TL.w, H = TL.h; K.VIEWPORT.set(W, H);
 
 // ---------------- WebGL 2 without a browser
@@ -127,7 +134,14 @@ function drawFrame(t) {
 }
 
 try {
-  if (mode === 'check') {
+  if(mode==='faces'){
+    for(let n=0;n<2*world.pages;n++){
+      const file=(rest[0]??'faces')+'-'+(1+Math.floor(n/2))+'-'+(n%2?'wide':'rest')+'.png';
+      drawFrame(n);
+      fs.writeFileSync(file,await out.encode('png'));
+      console.log('wrote',file);
+    }
+  } else if (mode === 'check') {
     const e = ctx3.getExtension('WEBGL_debug_renderer_info');
     const info = { engine: 'node + headless-gl (no browser)', backend: backend || process.env.HEADLESS_GL_BACKEND || 'auto',
       renderer: e ? ctx3.getParameter(e.UNMASKED_RENDERER_WEBGL) : ctx3.getParameter(ctx3.RENDERER),
@@ -162,8 +176,17 @@ try {
   } else {
     const file = rest[0], NF = Math.ceil(TL.duration * TL.fps);
     const f0 = rest[1] ? +rest[1] : 0, f1 = rest[2] ? Math.min(+rest[2], NF) : NF;
+    // Keep timeline fps as the sole clock. VBV limits bursts, and short GOPs
+    // reduce decode work when seeking. Explicit MP4 track timescale avoids
+    // rounding frame durations and is a multiple of the input frame rate.
+    const mbps = (W * H <= 1280 * 720 ? 5 : 8) * (TL.fps > 30 ? 1.5 : 1);
+    const settings = playback ? [
+      '-preset', 'veryfast', '-crf', '19', '-maxrate', `${mbps * 1000}k`,
+      '-bufsize', `${mbps * 2000}k`, '-g', String(2 * TL.fps),
+      '-video_track_timescale', String(1000 * TL.fps), '-movflags', '+faststart'
+    ] : ['-preset', 'medium', '-crf', '18'];
     const ff = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(TL.fps), '-i', '-',
-      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
+      '-c:v', 'libx264', ...settings, '-pix_fmt', 'yuv420p', file], { stdio: ['pipe', 'inherit', 'inherit'] });
     ff.on('error', e => { console.error('ffmpeg not found in PATH: ' + e.message); process.exit(1); });
     const t0 = Date.now();
     for (let f = f0; f < f1; f++) {

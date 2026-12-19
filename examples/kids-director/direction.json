@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "draft": false,
+  "pitches": [
+    {
+      "id": "play",
+      "title": "Chuông chuyền tay",
+      "premise": "Chuyền chuông sang bạn bên kia luống hoa rồi nhận lại.",
+      "setup": "Mèo nghe ngóng chiếc chuông im lặng.",
+      "payoff": "Chuột gửi chuông về, mèo mời người xem cùng chơi.",
+      "scores": {
+        "lyrics": 3,
+        "readability": 3,
+        "variation": 3
+      }
+    },
+    {
+      "id": "hunt",
+      "title": "Tìm tiếng leng keng",
+      "premise": "Hai bạn lần theo dấu lá rung.",
+      "setup": "Một bụi lá động đậy.",
+      "payoff": "Chiếc chuông nằm dưới lá.",
+      "scores": {
+        "lyrics": 2,
+        "readability": 2,
+        "variation": 3
+      }
+    },
+    {
+      "id": "clock",
+      "title": "Báo thức vườn hoa",
+      "premise": "Mỗi tiếng chuông đánh thức một khóm hoa.",
+      "setup": "Vườn còn ngủ.",
+      "payoff": "Cả vườn cùng nở.",
+      "scores": {
+        "lyrics": 2,
+        "readability": 3,
+        "variation": 2
+      }
+    }
+  ],
+  "selected": "play",
+  "reason": "Hai lần hỏi đều có lời đáp bằng hình. Lần cuối mèo nhìn người xem, để chừa một nhịp cho bé vỗ tay.",
+  "initial": {
+    "turn": "cat"
+  },
+  "locations": {
+    "yard": "garden"
+  },
+  "props": {
+    "chime": {
+      "kind": "bell",
+      "scale": 1.15
+    }
+  },
+  "beats": [
+    {
+      "id": "wait",
+      "start": 0,
+      "end": 1,
+      "location": "yard",
+      "actor": "cat",
+      "action": "listen",
+      "mood": "curious",
+      "target": "chime",
+      "intention": "Tìm tiếng động",
+      "result": "Thấy chuông đứng yên"
+    },
+    {
+      "id": "ring",
+      "line": 1,
+      "actor": "cat",
+      "action": "paw",
+      "target": "chime",
+      "contact": {
+        "word": 3
+      },
+      "mood": "smile",
+      "transition": "hold",
+      "set": {
+        "turn": "mouse"
+      },
+      "intention": "Rủ chuột chơi",
+      "result": "Chuông rời chân mèo"
+    },
+    {
+      "id": "catch",
+      "line": 2,
+      "actor": "mouse",
+      "facing": -1,
+      "action": "listen",
+      "target": "chime",
+      "transition": "relay",
+      "mood": "surprise",
+      "framing": "wide",
+      "intention": "Đón chuông",
+      "result": "Nhìn về phía mèo"
+    },
+    {
+      "id": "reply",
+      "line": 3,
+      "actor": "mouse",
+      "facing": -1,
+      "action": "paw",
+      "target": "chime",
+      "contact": {
+        "word": 3
+      },
+      "mood": "smile",
+      "transition": "hold",
+      "set": {
+        "turn": "cat"
+      },
+      "intention": "Đáp tiếng mèo",
+      "result": "Đẩy chuông về",
+      "framing": "wide"
+    },
+    {
+      "id": "join",
+      "line": 4,
+      "actor": "cat",
+      "action": "dance",
+      "target": "chime",
+      "mood": "wink",
+      "view": "front",
+      "transition": "relay",
+      "framing": "wide",
+      "intention": "Đón nhịp cuối",
+      "result": "Mời bé chơi cùng"
+    },
+    {
+      "id": "rest",
+      "start": 13,
+      "end": 14,
+      "actor": "cat",
+      "action": "listen",
+      "target": "chime",
+      "mood": "curious",
+      "view": "front",
+      "transition": "hold",
+      "framing": "wide",
+      "intention": "Chờ một nhịp vỗ",
+      "result": "Trở về dáng lắng nghe"
+    }
+  ]
+}

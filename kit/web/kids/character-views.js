@@ -111,7 +111,8 @@ export function drawViews(head,paint,actor,{fur,ink,hair,cream,dark,coat}){
       oval(-13,-171,12,8,accent,ink);
       oval(x,-79,125,15,accent,ink,-.03);
     }));
-    variants[view]={layers,socket,mouthX:profile?(kid?108:122):nose};
+    // Leave room for the widest vowel inside the taper of the cheek.
+    variants[view]={layers,socket,mouthX:profile?(kid?96:113):nose};
   }
   return function select(view) {
     if(!views.includes(view)) throw Error('Invalid view: '+view);

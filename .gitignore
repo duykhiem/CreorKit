@@ -9,11 +9,29 @@ __pycache__/
 videos/*
 !videos/README.md
 
+# Local research, including notes and downloads
+/references/
+
 # Media and render output anywhere
-references/videos/
 *.mp4
-*.wav
 *.mov
+*.webm
+*.mkv
+*.avi
+*.m4v
+*.mpeg
+*.mpg
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.opus
+*.ogg
+*.oga
+*.aif
+*.aiff
+*.wma
 out/
 timeline.json
 

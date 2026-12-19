@@ -1,5 +1,11 @@
 # CreorKit
 
+**[Director cho Claude Code và Codex](docs/director/README.md)** · Đưa nhạc Suno và lời, để agent viết ba ý tưởng, chọn truyện và dàn cảnh. Dùng `--director` cùng `--audio` và `--lyrics` trong chế độ kids_mv. Kit tính phách, đường máy, chuyển vai, đạo cụ và xuất bảng cảnh để xem lại. [Ví dụ chuyền chuông](examples/kids-director/direction.json).
+
+**[Tự căn khẩu hình theo vai](docs/kids-lyrics.md)** · Khi nhập WAV/MP3 kèm TXT hoặc LRC, kit tìm mốc từng tiếng trong bản thu, điều khiển miệng theo vai và xuất `lip-sync.json` để kiểm tra những câu khó. Chạy cục bộ trong môi trường phân tích nhạc.
+
+**Mới cho kids_mv** · [Tám loài động vật 2D và kiểm tra góc mặt](docs/kids-cels.md) · [Kịch bản theo lời hát](docs/kids-story.md) · [Chuyển cảnh và kiểm tra khung hình](docs/kids-world.md) · [Xuất 60 fps](docs/kids-playback.md) · [Ghép nhạc vào MP4](docs/kids-mux.md)
+
 **[Làm MV hoạt hình thiếu nhi bằng Claude Code hoặc Codex](docs/kids-mv.md)** · [Mẫu song.json](examples/kids-mv/song.json) · [Nghiên cứu hình ảnh](docs/kids-style.md) · [So sánh công cụ mã nguồn mở](docs/kids-opensource.md)
 
 Chế độ `kids_mv` có [nhân vật đa góc nhìn](docs/kids-character.md), [cử chỉ và chạm đạo cụ](docs/kids-animation.md), [dò phách và phân đoạn](docs/kids-music.md), [căn lời và khẩu hình](docs/kids-lyrics.md). Xuất MP4 ngang 1920×1080 không âm thanh để tự ghép nhạc. Chế độ mặc định vẫn tạo video giải thích dọc.

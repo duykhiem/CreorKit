@@ -1,0 +1,43 @@
+{
+  "channel": "TEST",
+  "director": true,
+  "fps": 60,
+  "delivery": "playback",
+  "grain": false,
+  "duration": 14,
+  "bpm": 120,
+  "music": {
+    "singer": "cat",
+    "karaoke": true
+  },
+  "cast": {
+    "cat": {
+      "kind": "cat"
+    },
+    "mouse": {
+      "kind": "mouse"
+    }
+  },
+  "lyrics": [
+    {
+      "start": 1,
+      "end": 4,
+      "text": "Mèo con chạm chiếc chuông vàng"
+    },
+    {
+      "start": 4,
+      "end": 7,
+      "text": "Leng keng, đến lượt bạn nào"
+    },
+    {
+      "start": 7,
+      "end": 10,
+      "text": "Chuột con chạm chiếc chuông vàng"
+    },
+    {
+      "start": 10,
+      "end": 13,
+      "text": "Leng keng, đến lượt bạn nào"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ cd videos/ngay-nang
 
 Kit chép nguyên hai tệp dưới tên music.mp3 hoặc music.wav và lyrics.txt hoặc lyrics.lrc trong thư mục bài đã được Git bỏ qua. Không ghi đè hai bản gốc, kể cả khi dùng --force. Cấu hình này dùng lời đã cung cấp, không chạy Whisper. Nếu lời được dán trong chat, có thể lưu trước vào videos/ngay-nang/lyrics.txt và dùng chính đường dẫn đó cho --lyrics.
 
-TXT nên có mỗi câu trên một dòng, viết đủ các câu hát lặp. Kit giữ nguyên file nguồn, bỏ qua dòng nhãn như [Verse] hay [Chorus] khi hiện chữ. Mốc TXT là ước lượng theo số tiếng, phách và phân đoạn. Kiểm lại bằng tai trước khi chốt. Sau khi đọc timeline.json, thay cảnh nháp một nhân vật bằng phân cảnh khớp bài. Tên vai mặc định là may, có thể đổi music.singer và actors cùng nhau.
+TXT nên có mỗi câu trên một dòng, viết đủ các câu hát lặp. Kit giữ nguyên file nguồn, bỏ qua dòng nhãn như [Verse] hay [Chorus] khi hiện chữ. Khi nhập đủ hai tệp, kit tự bật [căn từng tiếng theo âm thanh](kids-lyrics.md). Thêm `--director` để phân vai và dựng cảnh nháp theo lời. Nếu không dùng Director, vai mặc định là `may`. Đổi `music.singer` và người xuất hiện trong cảnh cùng nhau.
 
 ## Phân tích bản nhạc
 
@@ -39,6 +39,7 @@ Sau khi tạo dự án theo [hướng dẫn MV](kids-mv.md), đặt bản WAV ho
     "analyze": true,
     "sectionCount": 5,
     "lyricsFile": "loi.txt",
+    "lipSync": true,
     "singer": "may",
     "karaoke": true
   }
@@ -57,7 +58,7 @@ Xem timeline.json và markers.tsv. Cắt cảnh theo câu hát đã kiểm tra. 
 - `analysis.bpm` và `analysis.beats` là nhịp đề xuất từ thay đổi năng lượng phổ, tính bằng BPM và giây. `beats` ở gốc là phách thực dùng. Đặt thủ công beats hoặc bpm và offset sẽ ưu tiên dữ liệu tay, kể cả khi analyze bật. Kiểm khả năng bắt nhầm nhịp đôi, nhịp nửa hoặc bắt trước tiếng trống đầu. Không hiểu phách đầu tiên mặc nhiên là đầu ô nhịp.
 - `sections` chứa start, end, energy trong [0,1]. Kit dùng [phân cụm theo thứ tự thời gian](https://librosa.org/doc/0.11.0/generated/librosa.segment.agglomerative.html) trên phổ mel gộp theo phách, rồi tính RMS trung bình so với mức đỉnh RMS của bài. Bỏ sectionCount để ước lượng khoảng một đoạn mỗi 12 giây. Các mốc là gợi ý nơi âm sắc đổi, không xác nhận cấu trúc điệp khúc. Đặt sections thủ công nếu cần. Callback của scene.js nhận thêm section để điều khiển màu, hiệu ứng hoặc đạo cụ theo năng lượng.
 - Với đoạn mở im lặng dài, âm lượng quá thấp hoặc nhạc tự do, hãy đặt phách tay. Nếu kit báo không dò được, tắt analyze và nhập beats. Mốc được lấy từ đầu bản thu kể cả khoảng lặng. Không cắt thời gian ở đầu hoặc cuối bản nhạc sau khi đã căn.
-- `music.singer` phải là ID trong cast. Xóa trường này nếu chỉ cần nhãn lời, không muốn tạo khẩu hình. `music.karaoke` bật tô từ đang hát khi có mốc words. Xem [căn lời](kids-lyrics.md) để sửa mốc, đổi dáng miệng, nhập LRC/TXT hoặc dùng Whisper. Tệp lời tự động không ghi đè lyrics có sẵn. Kiểm lại musicWarnings.
+- `music.singer` phải là ID trong cast. Nếu chỉ cần nhãn lời, bỏ `music.singer` và tắt `music.lipSync`. `music.karaoke` bật tô từ đang hát khi có mốc words. Xem [căn lời](kids-lyrics.md) để sửa mốc, đổi dáng miệng, nhập LRC/TXT hoặc dùng Whisper. Tệp lời tự động không ghi đè lyrics có sẵn. Kiểm lại musicWarnings.
 - Nếu chỉ chỉnh hình nhiều lần, có thể chép beats và sections đã duyệt về song.json rồi tắt analyze. Không chỉnh trực tiếp timeline.json vì build sẽ tạo lại.
 
 ## Nhận dạng tiếng Việt tùy chọn

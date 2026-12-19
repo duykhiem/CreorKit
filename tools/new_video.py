@@ -6,7 +6,7 @@ Dùng (ở gốc repo):
     python3 tools/new_video.py tu-lanh-mo-cua                      # script.json khung trống để điền
     python3 tools/new_video.py thu-tu-lanh --from examples/tu-lanh/script.json --channel "Tên Kênh"
 Rồi: cd videos/<slug> và làm theo PROMPT.md phần 10 (mọi lệnh chạy từ thư mục video, kit ở ../../kit)."""
-import argparse, json, os, re, shutil, sys
+import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,10 +18,15 @@ ap.add_argument('--audio', type=Path, help='kids_mv: WAV hoặc MP3 thành phẩ
 ap.add_argument('--lyrics', type=Path, help='kids_mv: lời gốc TXT hoặc LRC UTF-8 đi cùng --audio')
 ap.add_argument('--force', action='store_true', help='ghi đè script.json và scene.js nếu đã có')
 ap.add_argument('--mode', choices=('explainer', 'kids_mv'), default='explainer')
+ap.add_argument('--director', action='store_true', help='Tạo hồ sơ đạo diễn cho Claude/Codex từ nhạc và lời')
 a = ap.parse_args()
 if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', a.slug): sys.exit('slug: chỉ a-z, 0-9 và dấu gạch, ví dụ am-sieu-toc')
 d = os.path.join(REPO, 'videos', a.slug)
 kids = a.mode == 'kids_mv'
+if a.director and not (kids and a.audio and a.lyrics):
+    ap.error('--director cần --mode kids_mv, --audio và --lyrics')
+if a.director and Path(d, 'direction.json').exists():
+    ap.error('Đã có direction.json. Chạy lại music_timeline.py trong dự án hoặc chọn slug mới.')
 if (a.audio or a.lyrics) and not (kids and a.audio and a.lyrics):
     ap.error('Dùng cùng --mode kids_mv --audio <WAV/MP3> --lyrics <TXT/LRC>')
 if os.path.exists(os.path.join(d, 'script.json' if kids else 'song.json')):
@@ -71,11 +76,21 @@ if kids:
             if a.audio:
                 # Never let sample lyrics, BPM or the sample's 16s timing override the song.
                 data = dict(channel=data['channel'], audio=audio.name, cast=data['cast'],
-                            music=dict(analyze=True, lyricsFile=lyrics.name, singer='may', karaoke=True),
+                            music=dict(analyze=True, lyricsFile=lyrics.name, singer='may', karaoke=True, lipSync=True),
                             lyrics=[], shots=[dict(start=0, name='Cảnh nháp', set='orchard',
                                                    actors={'may': dict(x=800, y=710, action='sing')})])
+                if a.director:
+                    data.pop('shots')
+                    data.update(director=True, fps=60, delivery='playback', grain=False)
+                    data['cast'] = {'may': data['cast']['may']}
             with open(dest, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
+    if a.director:
+        compiler = os.path.join(REPO, 'kit', 'music_timeline.py')
+        if subprocess.run([sys.executable, compiler], cwd=d).returncode:
+            sys.exit(f'Đã giữ đầu vào. Sửa lỗi rồi chạy lại ../../kit/music_timeline.py trong videos/{a.slug}.')
+        print(f'cd videos/{a.slug} và biên tập direction.json theo docs/director/README.md')
+        sys.exit(0)
     print(f'cd videos/{a.slug} và chỉnh song.json theo docs/kids-mv.md')
     sys.exit(0)
 os.makedirs(os.path.join(d, 'voice'), exist_ok=True)

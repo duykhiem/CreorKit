@@ -187,10 +187,95 @@ def _mouth_track(tl, singer):
     return sorted(result, key=lambda cue: cue["start"])
 
 
-def enrich(tl):
+def _correct(rows, original, changes):
+    """Apply sparse edits to estimates, guarded against a changed lyric file."""
+    if not isinstance(changes, list):
+        raise ValueError("music.lipSync.corrections must be a list")
+    seen = set()
+    for change in changes:
+        if not isinstance(change, dict):
+            raise ValueError("Invalid lipSync correction")
+        i, j = change.get("line"), change.get("word")
+        if type(i) is not int or not 1 <= i <= len(rows) or type(j) is not int or j <= 0:
+            raise ValueError("A lipSync correction needs 1-based line and word numbers")
+        row = rows[i-1]
+        if j > len(row["words"]) or (i,j) in seen or "words" in original[i-1]:
+            raise ValueError(f"Missing, repeated or already authored word in correction {i}.{j}")
+        seen.add((i,j))
+        word = row["words"][j-1]
+        if word["text"] != change.get("text"):
+            raise ValueError(f"Changed lyrics at {i}.{j}. Check lipSync.corrections")
+        fields = set(change) - {"line","word","text"}
+        if not fields or fields - {"start","end","singer","vocal"}:
+            raise ValueError("Specify start, end, singer or vocal in a lipSync correction")
+        word.update({k: change[k] for k in fields})
+        if "start" in fields:
+            word["confidence"] = 1.
+    # Validate complete rows after all adjacent edits, never silently clip.
+    for i in {i for i,j in seen}:
+        _words(rows[i-1])
+
+
+def _align(tl, rows, source):
+    if __package__:
+        from .music_alignment import align_words, extract_features
+        from .music_phrases import locate_lines
+    else:
+        from music_alignment import align_words, extract_features
+        from music_phrases import locate_lines
+    # Validate supplied times before passing them to the acoustic tracker.
+    previous = 0
+    for row in rows:
+        _check(row, previous, tl["duration"], "lyrics")
+        if "words" in row:
+            _words(row)
+        previous = row["end"]
+    original = rows
+    audio = tl.get("audio")
+    partial = [i for i, row in enumerate(rows) if "words" not in row]
+    if not audio and partial:
+        rows = [r if "words" in r else {**r, "words": [dict(w, confidence=0.) for w in _words(r)]}
+                for r in rows]
+    features, inspect = None, []
+    if source == "txt" and audio:
+        features = extract_features(audio)
+        rows, inspect = locate_lines(rows, features, tl["beats"], tl["duration"])
+    result, report = align_words(rows, audio, beats=tl.get("beats"), bpm=tl.get("bpm"), features=features)
+    option = tl["music"]["lipSync"]
+    corrections = option.get("corrections", []) if isinstance(option, dict) else []
+    _correct(result, original, corrections)
+    report["corrections"] = len(corrections)
+    if not partial:
+        report["method"] = "supplied-words" if source == "manual" else source
+    elif not audio:
+        report.update(method="estimated", manualWords=sum(len(r["words"]) for i,r in enumerate(rows)
+                                                         if i not in partial), confidence=0.)
+        inspect = partial
+        report["warnings"].append("No recording. Using approximate syllable times.")
+    # All indexes exposed to the Director and to users are one-based.
+    # Flag uneven short phrases, even when a loud effect at the start gets a
+    # strong acoustic score. Absolute peaks alone cannot identify a singer.
+    if audio and partial:
+        for i in partial:
+            words = result[i]["words"]
+            spaces = [b["start"]-a["start"] for a,b in zip(words,words[1:])]
+            if spaces and (max(spaces)>2.8*min(spaces) or min(spaces)<.1):
+                inspect.append(i)
+    report["reviewLines"] = sorted({i+1 for i in report["reviewLines"] + inspect})
+    if report["alignedWords"] and report["reviewLines"]:
+        report["warnings"] = ["Check phrase starts and weak attacks in lip-sync.json."]
+    if source == "txt":
+        report["warnings"].append("TXT line times are estimates. Verify introductions, breaks and repetitions.")
+    report["lyricsSource"] = source
+    tl["lipSyncReport"] = report
+    tl["musicWarnings"].extend(report["warnings"])
+    return result
+
+
+def enrich(tl, *, sync=False):
     """Populate derived fields only. Input song.json takes precedence over draft sources."""
     cfg = tl.get("music")
-    if not isinstance(cfg, dict) or not any(k in cfg for k in ("singer", "lyricsFile", "whisperModel", "karaoke")):
+    if not isinstance(cfg, dict) or not (sync or any(k in cfg for k in ("singer", "lyricsFile", "whisperModel", "karaoke"))):
         return
     singer = cfg.get("singer")
     if "singer" in cfg and (not isinstance(singer, str) or singer not in tl.get("cast", {})):
@@ -210,7 +295,7 @@ def enrich(tl):
             raise ValueError("music.lyricsFile supports .txt or .lrc")
         content = path.read_text(encoding="utf-8-sig")
         rows = _lrc(content, tl["duration"]) if source == "lrc" else _draft(content, tl)
-        if source == "txt":
+        if source == "txt" and not sync:
             warnings.append("TXT lyric times are estimates from musical structure. Check every line.")
     elif "whisperModel" in cfg:
         source = "faster-whisper"
@@ -224,6 +309,8 @@ def enrich(tl):
             warnings.append("No reliable transcript. Provide TXT, LRC or timed lyrics for this mix.")
             return
         raise ValueError(f"No usable lyrics found in {source}")
+    if sync:
+        rows = _align(tl, rows, source)
     previous = 0
     output = []
     for row in rows:
@@ -231,6 +318,6 @@ def enrich(tl):
         output.append({**row, "words": _words(row)})
         previous = row["end"]
     tl["lyricsSource"], tl["lyrics"] = source, output
-    if singer:
+    if singer and not sync:
         tl["mouthCues"] = _mouth_track(tl, singer)
         warnings.append("Mouth poses estimated from Vietnamese spelling. Adjust sustained notes manually.")
